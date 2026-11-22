@@ -28,6 +28,13 @@ const rowOf = (event: MouseEvent): HTMLElement | null => {
 const isOwn = (row: Element): boolean => { for (const props of fiberProps(row, 3)) if (typeof props.isOwn === "boolean") return props.isOwn; return false; };
 const isReplyTarget = (row: Element): boolean => { for (const props of fiberProps(row, 3)) if (props.isReplyTarget === true) return true; return false; };
 
+function cancelFor(row: Element): HTMLButtonElement | undefined {
+    const all = [...document.querySelectorAll<HTMLButtonElement>('button[aria-label^="Cancel reply"]')];
+    let name: string | null | undefined;
+    for (const props of fiberProps(row, 3)) { const sender = (props.message as { sender?: { display_name?: string | null; username?: string } } | undefined)?.sender; if (sender) { name = sender.display_name || sender.username; break; } }
+    return all.length === 1 ? all[0] : all.find(button => button.getAttribute("aria-label") === `Cancel reply to ${name}`);
+}
+
 export default {
     id: "message-click-actions", name: "Message Click Actions", description: "Double-click a message to reply, or your own message to edit it. Double-click it again to cancel the reply. Hold Backspace and click a message to delete it.",
     version: "1.0.0", author: "Xrm0s and contributors", tags: ["Chat", "Shortcuts"], enabledByDefault: false,
@@ -58,7 +65,7 @@ export default {
             if (settings["require-modifier"] === true && !event.shiftKey) return;
             const row = rowOf(event);
             if (!row || row.querySelector("textarea")) return;
-            const cancel = isReplyTarget(row) ? document.querySelector<HTMLButtonElement>('button[aria-label="Cancel reply"]') : null;
+            const cancel = isReplyTarget(row) ? cancelFor(row) : null;
             if (cancel) { cancel.click(); getSelection()?.removeAllRanges(); event.preventDefault(); return; }
             const own = isOwn(row);
             const done = own && settings["double-click-edit"] !== false ? press(row, "Edit message")

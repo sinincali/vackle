@@ -27,7 +27,7 @@ import type { BadgeCatalog, CustomBadge } from "../../shared/badgeDesign";
 const REFRESH = 10 * 60_000;
 const NAME = /^@(\S+)$/;
 type Who = { id?: unknown; username?: unknown } | null | undefined;
-const rowSize = (row: HTMLElement): number => [...row.children].find(child => !child.classList.contains("vackle-custom-badge"))?.getBoundingClientRect().width || (row.classList.contains("gap-2") ? 24 : row.classList.contains("gap-1.5") ? 20 : 16);
+const NATIVE = 20, INSET = 1.5;
 const nativeRow = (parent: Element): HTMLElement | undefined => [...parent.children].find((child): child is HTMLElement => child.hasAttribute("data-profile-badges"));
 
 export default {
@@ -84,8 +84,8 @@ export default {
                 const look = found && (!found.username || found.username.toLowerCase() === name.toLowerCase()) ? found : undefined;
                 if (!look || !catalog) return;
                 const perk = catalog.perk, native = nativeRow(parent);
-                shown = badgeElement(look, native ? rowSize(native) : 16, perk.title, () => showPerk(look, perk, api.notify));
-                if (native) shown.element.style.cssText += ";padding:2px;margin-right:2px;box-sizing:border-box";
+                shown = badgeElement(look, NATIVE, perk.title, () => showPerk(look, perk, api.notify));
+                shown.element.style.cssText += `;padding:${INSET}px;box-sizing:border-box`;
                 unhint = tooltip(shown.element, "Vackle Lifter", true);
                 inNative = Boolean(native);
                 if (native) native.prepend(shown.element);

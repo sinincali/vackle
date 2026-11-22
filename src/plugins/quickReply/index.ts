@@ -72,12 +72,16 @@ export default {
             press(row, "Edit message"); reveal(row);
             await wait();
         };
+        const cancels = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('button[aria-label^="Cancel reply"]')];
         const reply = async (up: boolean): Promise<void> => {
-            if (!document.querySelector('button[aria-label="Cancel reply"]')) replying = null;
+            const open = cancels();
+            if (!open.length) replying = null;
             const list = rows();
             replying = nextId(list.map(row => row.id), replying, up);
             const row = list.find(entry => entry.id === replying);
-            if (!row) { document.querySelector<HTMLButtonElement>('button[aria-label="Cancel reply"]')?.click(); return; }
+            for (const cancel of open) cancel.click();
+            if (open.length) await wait();
+            if (!row) return;
             press(row, "Reply"); reveal(row);
             document.querySelector<HTMLTextAreaElement>("textarea.rich-composer-input")?.focus({ preventScroll: true });
             await wait();

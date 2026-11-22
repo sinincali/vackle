@@ -20,7 +20,8 @@ import type { Plugin } from "../../api/types";
 import { flackleUser } from "../../components/flackleStores";
 import { fiberProps } from "../../components/reactFiber";
 
-interface Message { sender?: { username?: string }; reply_to?: { sender_username?: string } }
+type Reply = { sender_username?: string } | null | undefined;
+interface Message { sender?: { username?: string }; reply_to?: Reply; extra_replies?: Reply[] }
 const messageOf = (element: Element): Message | undefined => {
     const row = element.closest("[data-message-id]");
     if (row) for (const props of fiberProps(row, 3)) if (typeof props.message === "object" && props.message) return props.message as Message;
@@ -56,7 +57,10 @@ export default {
             const id = name.closest<HTMLElement>("[data-user-card-trigger]")?.dataset.userCardTrigger;
             return id ? show(name, flackleUser(id)?.username) : undefined;
         });
-        if (settings.replies !== false) api.observe("[data-message-id] > button span.text-xs.font-medium", name => show(name, messageOf(name)?.reply_to?.sender_username));
+        if (settings.replies !== false) api.observe("[data-message-id] > button span.text-xs.font-medium", name => {
+            const message = messageOf(name); const index = [...name.closest("[data-message-id]")!.querySelectorAll(":scope > button")].indexOf(name.closest("button")!);
+            return show(name, [message?.reply_to, ...message?.extra_replies ?? []][index]?.sender_username);
+        });
         await resources.style(".vackle-username{opacity:.6}[data-vackle-name=swap]{font-size:0!important}[data-vackle-name=swap]>.vackle-username{opacity:1}.vackle-nickname{opacity:.6}[data-message-id]>button span.text-xs.font-medium:has(.vackle-username){max-width:none}");
     }
 } satisfies Plugin;

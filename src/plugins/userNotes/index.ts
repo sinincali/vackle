@@ -89,7 +89,7 @@ export default {
         if (settings.popover !== false) api.observe('div.fixed button[aria-label$="full profile"]', avatar => {
             let userId: unknown;
             for (const props of fiberProps(avatar.querySelector("span") ?? avatar, 2)) userId ??= (props.user as { id?: unknown } | undefined)?.id ?? props.userId;
-            return attach(avatar.parentElement, userId);
+            return attach(avatar.parentElement?.parentElement ?? null, userId);
         });
         if (settings.profile !== false) api.observe('[role="dialog"] div.w-30.h-30.rounded-full', frame => attach(frame.parentElement?.parentElement ?? null, profiles?.getState().target?.user?.id));
 

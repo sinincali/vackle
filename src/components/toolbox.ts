@@ -24,18 +24,20 @@ import { log } from "../utils/logger";
 import { brandGlyph, uiIcon, type IconName } from "./icons";
 import { element, keys } from "./primitives";
 import { mountToolbox } from "./toolbarIntegration";
+import { tooltip } from "./tooltip";
 
 type SettingsSection = "overview" | "plugins" | "themes" | "css" | "notifications" | "diagnostics";
 interface Submenu { trigger: HTMLButtonElement; panel: HTMLElement; show(): void; }
 interface MenuItem { icon?: IconName; checked?: boolean; meta?: string; keys?: readonly string[]; }
 export function createToolbox(manager: PluginManager, store: SettingsStore, customCss: CustomCss, themes: Themes,
-    openSettings: (section?: SettingsSection) => void, openCommands: () => void, restart?: () => Promise<void>): { button: HTMLButtonElement; dispose(): void } {
+    openSettings: (section?: SettingsSection) => void, openCommands: () => void, restart?: () => Promise<void>, version?: string): { button: HTMLButtonElement; dispose(): void } {
     const button = element("button"); button.id = "vackle-toolbox-button"; button.type = "button"; if (!window.__TAURI_INTERNALS__) button.dataset.web = "";
-    button.title = "Vackle Toolbox"; button.setAttribute("aria-label", "Vackle Toolbox"); button.setAttribute("aria-haspopup", "menu");
+    button.setAttribute("aria-label", "Vackle Toolbox"); button.setAttribute("aria-haspopup", "menu");
     button.setAttribute("aria-expanded", "false"); button.setAttribute("aria-controls", "vackle-toolbox-menu"); button.append(brandGlyph(), element("span", "vackle-toolbox-label", "Vackle"), uiIcon("arrow", 14));
     const menu = element("div"); menu.id = "vackle-toolbox-menu"; menu.hidden = true;
     menu.setAttribute("role", "menu"); menu.setAttribute("aria-label", "Vackle Toolbox");
     const status = element("p", "vackle-menu-status"); status.setAttribute("role", "status");
+    const hideTip = tooltip(button, "Vackle Toolbox", () => ["panel", "profile"].includes(button.dataset.placement ?? "") ? "above" : "below", () => menu.hidden === true);
     const unmount = mountToolbox(button, store); document.body.append(menu);
     let disposed = false;
     let hoverTimer: ReturnType<typeof setTimeout> | undefined;
@@ -90,6 +92,7 @@ export function createToolbox(manager: PluginManager, store: SettingsStore, cust
             if (error) { status.textContent = error instanceof Error ? error.message : String(error); position(); }
         };
     };
+    const heading = (parent: HTMLElement, label: string): void => { const title = element("div", "vackle-menu-heading", label); title.setAttribute("role", "presentation"); parent.append(title); };
     const divider = (parent: HTMLElement): void => { const line = element("div", "vackle-menu-divider"); line.setAttribute("role", "separator"); parent.append(line); };
     const item = (parent: HTMLElement, label: string, handler: () => void, options: MenuItem = {}): HTMLButtonElement => {
         const entry = element("button"); entry.type = "button";
@@ -116,7 +119,7 @@ export function createToolbox(manager: PluginManager, store: SettingsStore, cust
         trigger.setAttribute("aria-haspopup", "menu"); trigger.setAttribute("aria-expanded", "false"); trigger.append(uiIcon("arrow", 14));
         const nested = element("div", "vackle-submenu"); nested.hidden = true;
         nested.setAttribute("role", "menu"); nested.setAttribute("aria-label", label);
-        nested.append(element("div", "vackle-menu-heading", label));
+        heading(nested, label);
         const entry: Submenu = { trigger, panel: nested, show() { hideSubmenus(); nested.hidden = false; trigger.setAttribute("aria-expanded", "true"); positionSubmenu(entry); } };
         const scheduleHide = (): void => { cancelHover(); hoverTimer = setTimeout(() => { nested.hidden = true; trigger.setAttribute("aria-expanded", "false"); hoverTimer = undefined; }, 140); };
         wrapper.addEventListener("pointerenter", () => entry.show()); wrapper.addEventListener("pointerleave", scheduleHide);
@@ -129,30 +132,32 @@ export function createToolbox(manager: PluginManager, store: SettingsStore, cust
     const render = (): void => {
         hideSubmenus(); submenus.length = 0; menu.replaceChildren();
         const states = manager.status(); const enabled = states.filter(state => state.active).length; const saved = store.value;
-        const header = element("div", "vackle-menu-header"); header.append(brandGlyph(), element("span", "", "Vackle"));
-        menu.append(header); divider(menu);
+        const header = element("div", "vackle-menu-header"); const wordmark = element("span", "vackle-menu-wordmark"); wordmark.setAttribute("role", "img"); wordmark.setAttribute("aria-label", "Vackle");
+        const rest = element("span", "", "ackle"); rest.setAttribute("aria-hidden", "true"); wordmark.append(brandGlyph(), rest);
+        header.append(wordmark, ...version ? [element("span", "vackle-menu-version", `v${version}`)] : []);
+        menu.append(header); heading(menu, "Customize");
         item(menu, "Settings", () => { close(); openSettings(); }, { icon: "overview", keys: ["Ctrl", "Shift", "V"] });
         submenu("Plugins", "plugins", `${enabled} of ${manager.plugins.length}`, nested => {
             const list = element("div", "vackle-menu-scroll"); nested.append(list);
             for (const plugin of manager.plugins) item(list, plugin.name, () => action(() => manager.setEnabled(plugin.id, !manager.status().some(state => state.id === plugin.id && state.enabled))), { checked: states.some(state => state.id === plugin.id && state.enabled), ...(states.some(state => state.id === plugin.id && state.pendingRestart) ? { meta: "Restart" } : {}) });
             divider(nested); item(nested, "Manage plugins", () => { close(); openSettings("plugins"); }, { icon: "plugins" });
         });
-        submenu("Themes", "themes", saved.themes.length ? `${saved.themes.filter(theme => theme.enabled).length} of ${saved.themes.length}` : "", nested => {
+        submenu("Themes", "themes", `${saved.themes.filter(theme => theme.enabled).length} of ${saved.themes.length}`, nested => {
             for (const theme of saved.themes) item(nested, theme.name, () => action(() => themes.setEnabled(theme.id, !store.value.themes.find(entry => entry.id === theme.id)?.enabled)), { checked: theme.enabled });
             if (saved.themes.length) divider(nested);
             item(nested, "Custom CSS", () => action(() => customCss.setEnabled(!store.value.css.enabled)), { checked: saved.css.enabled });
             divider(nested); item(nested, "Manage themes", () => { close(); openSettings("themes"); }, { icon: "themes" });
         });
-        divider(menu);
+        heading(menu, "Tools");
         item(menu, "Edit QuickCSS", () => { close(); openSettings("css"); }, { icon: "css" });
         item(menu, "Command Palette", () => { close(); openCommands(); }, { icon: "commands", keys: ["Ctrl", "Shift", "P"] });
         item(menu, "Notification Log", () => { close(); openSettings("notifications"); }, { icon: "notifications" });
         item(menu, "Developer", () => { close(); openSettings("diagnostics"); }, { icon: "diagnostics" });
-        if (manager.pendingRestart && restart) { divider(menu); item(menu, "Restart Flackle", () => action(restart)); }
+        if (manager.pendingRestart && restart) { heading(menu, "Pending"); item(menu, "Restart Flackle", () => action(restart)); }
         status.textContent = ""; menu.append(status);
     };
     const open = (focus: boolean): void => { render(); menu.hidden = false; button.setAttribute("aria-expanded", "true"); position(); if (focus) menu.querySelector<HTMLButtonElement>("button")?.focus(); };
-    button.addEventListener("click", event => { if (menu.hidden) open(event.detail === 0); else close(); });
+    button.addEventListener("click", event => { hideTip(); if (menu.hidden) open(event.detail === 0); else close(); });
     button.addEventListener("pointerdown", event => event.stopPropagation());
     for (const type of ["pointerdown", "mousedown"]) menu.addEventListener(type, event => event.stopPropagation());
     button.addEventListener("keydown", event => { if (["ArrowDown", "ArrowUp"].includes(event.key)) { event.preventDefault(); open(true); } });

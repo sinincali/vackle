@@ -21,7 +21,7 @@ import { flackleExport, flackleMe, flackleStore } from "../../components/flackle
 import { jumpToMessage, placeName } from "../../components/messageLinks";
 
 interface Sender { id?: string; username?: string; display_name?: string | null; avatar_url?: string | null; }
-export interface Message { id: string; type?: string; content?: string; attachments?: unknown[]; sender?: Sender; reply_to?: { sender_id?: string } | null; mention_ids?: string[]; mention_everyone?: boolean; }
+export interface Message { id: string; type?: string; content?: string; attachments?: unknown[]; sender?: Sender; reply_to?: { sender_id?: string } | null; extra_replies?: { sender_id?: string }[]; mention_ids?: string[]; mention_everyone?: boolean; }
 interface Messages { addMessage(key: string, message: Message): void; }
 interface Levels { notification_level?: string; muted_until?: string | null; }
 interface ServerSettings { settingsByServer: Record<string, Levels | undefined>; getChannelSetting(server: string, channel: string): Levels | undefined; }
@@ -30,7 +30,7 @@ type Notify = (notice: Record<string, unknown>) => void;
 
 export function replyIn(key: string, message: Message | undefined, me: string | undefined): { server: string; channel: string } | undefined {
     const [, server, channel] = /^g:(\d+):(\d+)$/.exec(key) ?? [];
-    if (!server || !channel || !me || !message?.id || message.type === "system" || message.sender?.id === me || message.reply_to?.sender_id !== me) return undefined;
+    if (!server || !channel || !me || !message?.id || message.type === "system" || message.sender?.id === me || ![message.reply_to, ...message.extra_replies ?? []].some(reply => reply?.sender_id === me)) return undefined;
     return { server, channel };
 }
 export function alert(message: Message, me: string, notifies: (mentioned: boolean) => boolean): "none" | "toast" | "ping" {

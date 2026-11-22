@@ -46,7 +46,7 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<st
 export function badgeElement(look: BadgeLook, size: number, title: string, open?: () => void): { element: HTMLElement; dispose(): void } {
     const element = document.createElement("span");
     element.className = "vackle-custom-badge"; element.dataset.vackleRoot = "";
-    element.style.cssText = `display:inline-flex;flex:none;width:${size}px;height:${size}px${open ? ";cursor:pointer" : ""}`;
+    element.style.cssText = `display:inline-flex;flex:none;align-items:center;justify-content:center;width:${size}px;height:${size}px${open ? ";cursor:pointer" : ""}`;
     element.setAttribute("role", open ? "button" : "img"); element.setAttribute("aria-label", title);
     if (isImage(look)) {
         const image = Object.assign(document.createElement("img"), { src: look.image, alt: "", draggable: false, decoding: "async", referrerPolicy: "no-referrer" });

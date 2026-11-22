@@ -21,10 +21,19 @@ import type { SettingsStore } from "../settings/settingsStore";
 function pageZoom(): number {
     return innerWidth > 0 && outerWidth > 0 ? Math.round(outerWidth / innerWidth * 100) / 100 : 1;
 }
+function titlebarAnchor(titlebar: HTMLElement, spacer: Element, button: HTMLElement): Element {
+    let anchor = spacer;
+    for (let item = spacer.previousElementSibling; item && item !== titlebar.firstElementChild && !item.classList.contains("absolute"); item = item.previousElementSibling) if (item !== button) anchor = item;
+    return anchor;
+}
 export function mountToolbox(button: HTMLButtonElement, store: SettingsStore): () => void {
     const fit = (): void => {
         const zoom = ["titlebar", "fallback"].includes(button.dataset.placement ?? "") ? pageZoom() : 1;
         button.style.zoom = zoom === 1 ? "" : String(1 / zoom);
+        button.style.marginRight = "";
+        if (button.dataset.placement !== "titlebar") return;
+        const over = button.getBoundingClientRect().right + 8 - (innerWidth - 100 / zoom);
+        if (over > 0) button.style.marginRight = `${Math.ceil(over * zoom)}px`;
     };
     const place = (): void => {
         const location = store.value.toolbox;
@@ -49,8 +58,9 @@ export function mountToolbox(button: HTMLButtonElement, store: SettingsStore): (
         });
         const spacer = titlebar ? [...titlebar.children].find(child => child.getAttribute("aria-hidden") === "true") : undefined;
         if (titlebar && spacer) {
-            if (button.parentElement !== titlebar || button.nextElementSibling !== spacer) titlebar.insertBefore(button, spacer);
+            if (button.parentElement !== titlebar || button.nextElementSibling !== titlebarAnchor(titlebar, spacer, button)) titlebar.insertBefore(button, titlebarAnchor(titlebar, spacer, button));
             button.dataset.placement = "titlebar";
+            watchBar.disconnect(); watchBar.observe(titlebar, { childList: true });
             fit();
             return;
         }
@@ -65,9 +75,12 @@ export function mountToolbox(button: HTMLButtonElement, store: SettingsStore): (
         }
         fit();
     };
+    const watchBar = new MutationObserver(fit);
     let scheduled = false;
     const observer = new MutationObserver(() => {
-        if (button.isConnected && button.dataset.placement !== "fallback") return;
+        const bar = button.parentElement, spacer = bar && [...bar.children].find(child => child.getAttribute("aria-hidden") === "true");
+        const crowded = button.dataset.placement === "titlebar" && bar && spacer && button.nextElementSibling !== titlebarAnchor(bar, spacer, button);
+        if (button.isConnected && button.dataset.placement !== "fallback" && !crowded) return;
         if (scheduled) return;
         scheduled = true;
         queueMicrotask(() => { scheduled = false; if (active) place(); });
@@ -77,5 +90,5 @@ export function mountToolbox(button: HTMLButtonElement, store: SettingsStore): (
     observer.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", fit);
     const stopSettings = store.observeChanges(place);
-    return () => { active = false; observer.disconnect(); stopSettings(); window.removeEventListener("resize", fit); button.remove(); };
+    return () => { active = false; observer.disconnect(); watchBar.disconnect(); stopSettings(); window.removeEventListener("resize", fit); button.remove(); };
 }

@@ -61,7 +61,7 @@ export function badgePage(submit: ((request: { user: string; image: string }) =>
     const stage = element("div", "vackle-badge-stage");
     const hint = element("p", "vackle-hint", "Lifters only. Your image is cropped to a square and shrunk to 128 × 128. An admin approves it first, then it shows within a minute for everyone using Vackle.");
 
-    let own: BadgeLook | undefined, chosen: { base64: string; url: string } | undefined, access: "checking" | "join" | "lift" | "ok" = "checking", invite = INVITE;
+    let own: BadgeLook | undefined, chosen: { base64: string; url: string } | undefined, access: "checking" | "join" | "ok" = "checking", invite = INVITE;
     let disposers: (() => void)[] = [];
     const slot = (label: string, ...nodes: HTMLElement[]): HTMLElement => {
         const item = element("div", "vackle-badge-slot"), row = element("div", "vackle-badge-slot-row");
@@ -95,17 +95,16 @@ export function badgePage(submit: ((request: { user: string; image: string }) =>
     function show(): void {
         for (const dispose of disposers) dispose();
         disposers = [];
-        const blocked = access === "join" || access === "lift";
+        const blocked = access === "join";
         const slots: HTMLElement[] = [];
         if (access === "join") slots.push(element("span", "vackle-hint", "Join the Vackle server to get your own badge. Badges are for people who lift the server."));
-        else if (access === "lift") slots.push(element("span", "vackle-hint", "Badges are for people who lift the Vackle server. Lift it to unlock your own."));
         else {
             if (own) slots.push(slot("Current", ...draw(own, [48], "Your badge")));
             if (chosen) slots.push(slot("New", ...draw({ image: chosen.url }, [16, 24, 48], "Your new badge")));
             if (!slots.length) slots.push(element("span", "vackle-hint", "You don't have a badge yet. Choose an image to get started."));
         }
         stage.replaceChildren(...slots);
-        status.textContent = access === "join" ? "Not in the server" : access === "lift" ? "Lifters only" : access === "checking" ? "Checking…" : own ? "Active" : "None yet";
+        status.textContent = access === "join" ? "Not in the server" : access === "checking" ? "Checking…" : own ? "Active" : "None yet";
         choose.disabled = blocked;
         send.disabled = blocked || sending || !chosen;
         actions.replaceChildren(...access === "join" ? [join] : [choose, send, input]);
@@ -119,7 +118,7 @@ export function badgePage(submit: ((request: { user: string; image: string }) =>
         current().then(catalog => {
             own = catalog.badges.find(badge => badge.user === user);
             invite = catalog.perk.link?.url ?? INVITE;
-            access = own ? "ok" : "lift";
+            access = "ok";
             show();
         }, () => { access = "ok"; status.textContent = "Couldn't check"; show(); });
     } else access = "ok";

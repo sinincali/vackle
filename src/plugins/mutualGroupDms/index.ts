@@ -42,7 +42,7 @@ export default {
         "hide-flackle-mutuals": { label: "Hide Flackle's own mutual friends and servers icons", default: false }
     },
     async start({ settings, resources, api, log }) {
-        if (settings["hide-flackle-mutuals"] === true) await resources.style('div.absolute:has(> button[aria-label*="mutual" i]){display:none!important}');
+        if (settings["hide-flackle-mutuals"] === true) await resources.style('div:has(> button[aria-label*="mutual" i]){display:none!important}');
         const conversations = flackleStore<{ conversations: Conversation[] }>("setActiveConversation");
         const servers = flackleStore<Servers>("setServerNotificationLevel");
         const profileStore = flackleStore<Profiles>("fetchProfile");
@@ -102,7 +102,7 @@ export default {
         api.observe('div.fixed button[aria-label$="full profile"]', avatar => {
             let userId: unknown;
             for (const props of fiberProps(avatar.querySelector("span") ?? avatar, 2)) userId ??= (props.user as { id?: unknown } | undefined)?.id ?? props.userId;
-            return attach(avatar.parentElement, userId);
+            return attach(avatar.parentElement?.parentElement ?? null, userId);
         });
         api.observe('[role="dialog"] div.w-30.h-30.rounded-full', frame => attach(frame.parentElement?.parentElement ?? null, profiles?.getState().target?.user?.id, false));
         await resources.style(".vackle-mutual-rows{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px}.vackle-mutual-rows:empty{display:none}.vackle-mutual-row{display:flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:rgb(255 255 255 / .6);font:inherit;font-size:13px;cursor:pointer}.vackle-mutual-row:hover{color:#fff;text-decoration:underline}.vackle-mutual-stack{display:flex}.vackle-mutual-mini{width:18px;height:18px;margin-left:-5px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--ui-layer-raised,#18181d)}.vackle-mutual-mini:first-child{margin-left:0}.vackle-mutual-letter{display:inline-grid;place-items:center;background:rgb(255 255 255 / .12);color:#fff;font-size:10px;font-weight:600}.vackle-mutual-list{position:fixed;z-index:2147483646;box-sizing:border-box;width:240px;max-height:212px;overflow-y:auto;padding:4px;border-radius:12px;background:var(--ui-layer-bar,#121216);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .06),0 8px 24px rgb(0 0 0 / .4);scrollbar-width:thin}.vackle-mutual-item{display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:rgb(255 255 255 / .85);font:inherit;font-size:14px;text-align:left;cursor:pointer}.vackle-mutual-item span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vackle-mutual-item:is(:hover,:focus-visible){background:rgb(255 255 255 / .06);color:#fff;outline:none}.vackle-mutual-icon{flex-shrink:0;width:28px;height:28px;border-radius:50%;object-fit:cover}");

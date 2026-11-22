@@ -32,6 +32,7 @@ export function pauseGifsWhileBlurred(api: Pick<PluginApi, "observe">): () => vo
     const freezeImage = (image: HTMLImageElement): void => {
         if (!image.complete) { image.addEventListener("load", () => freeze(image), { once: true }); return; }
         if (!image.naturalWidth || !animated.test(image.currentSrc || image.src)) return;
+        if (image.classList.contains("hidden") || image.parentElement?.querySelector(":scope > canvas:not([data-vackle-root])")) return;
         const still = Object.assign(document.createElement("canvas"), { width: image.naturalWidth, height: image.naturalHeight, className: image.className });
         still.dataset.vackleRoot = "";
         still.style.cssText = image.style.cssText;

@@ -125,7 +125,7 @@ export async function createSettingsPanel(manager: PluginManager, store: Setting
         { id: "css", label: "QuickCSS" }, { id: "badge", label: "Custom Badge" }, { id: "notifications", label: "Notification Log" }, { id: "diagnostics", label: "Developer" }
     ], render);
     const open = (section = "overview"): void => { void integration.open(section).catch(error => { log("settings", "Native integration failed", error); extensions.notices.notify(String(error), "error"); }); };
-    const toolbox = createToolbox(manager, store, customCss, themes, open, () => extensions.commands.open(), bridge.restart);
+    const toolbox = createToolbox(manager, store, customCss, themes, open, () => extensions.commands.open(), bridge.restart, config.version);
     const shortcut = (event: KeyboardEvent): void => { if (event.ctrlKey && event.shiftKey && event.code === "KeyV") { event.preventDefault(); open(); } };
     window.addEventListener("keydown", shortcut);
     const unregister = extensions.commands.register("core", { id: "open-settings", label: "Open Vackle settings", description: "Manage plugins, themes and QuickCSS", icon: "overview", run: () => open() });
