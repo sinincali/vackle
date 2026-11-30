@@ -16,17 +16,22 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { badgeElement } from "./customBadge";
+import { profileBadge } from "./customBadge";
 import { flackleMe, flackleStore } from "./flackleStores";
 import { openExternal } from "./openExternal";
-import { element, heading } from "./primitives";
-import { submitMessage, type BadgeCatalog, type BadgeLook } from "../shared/badgeDesign";
+import { showPerk } from "./perkModal";
+import { uiIcon } from "./icons";
+import { element, heading, onDispose } from "./primitives";
+import { tooltip } from "./tooltip";
+import { submitMessage, type BadgeCatalog, type BadgeLook, type Perk } from "../shared/badgeDesign";
 
 const SERVER = "368164686014713856";
 const INVITE = "https://flackle.com/invite/vackle";
 const SIZE = 128;
 const MAX_FILE = 10 * 1024 * 1024;
 const MAX_OUTPUT = 50 * 1024;
+interface Account { membership?: string; badges?: { name: string; description?: string; icon_url?: string | null }[]; }
+interface Accounts { fetchProfile(username: string, userId: string): Promise<Account | null>; }
 
 async function shrink(file: File): Promise<{ base64: string; url: string }> {
     if (file.size > MAX_FILE) throw new Error("That image is bigger than 10 MB.");
@@ -62,13 +67,38 @@ export function badgePage(submit: ((request: { user: string; image: string }) =>
     const hint = element("p", "vackle-hint", "Lifters only. Your image is cropped to a square and shrunk to 128 × 128. An admin approves it first, then it shows within a minute for everyone using Vackle.");
 
     let own: BadgeLook | undefined, chosen: { base64: string; url: string } | undefined, access: "checking" | "join" | "ok" = "checking", invite = INVITE;
-    let disposers: (() => void)[] = [];
-    const slot = (label: string, ...nodes: HTMLElement[]): HTMLElement => {
-        const item = element("div", "vackle-badge-slot"), row = element("div", "vackle-badge-slot-row");
-        row.append(...nodes); item.append(row, element("span", "vackle-hint", label));
-        return item;
+    let perk: Perk | undefined, account: Account | null | undefined, drops: (() => void)[] = [];
+    const clear = (): void => { for (const drop of drops) drop(); drops = []; };
+    const picture = (url: string | null | undefined): HTMLImageElement[] => {
+        if (!url) return [];
+        const image = Object.assign(element("img"), { src: url, alt: "", draggable: false });
+        image.addEventListener("error", () => image.remove());
+        return [image];
     };
-    const draw = (look: BadgeLook, sizes: number[], title: string): HTMLElement[] => sizes.map(size => { const item = badgeElement(look, size, title); disposers.push(item.dispose); return item.element; });
+    const native = (name: string, url: string | null | undefined, text = name): HTMLElement => {
+        const node = element("span", "vackle-profile-badge"); node.setAttribute("role", "img"); node.setAttribute("aria-label", name);
+        node.append(...url ? picture(url) : [uiIcon("badge", 16)]);
+        drops.push(tooltip(node, text, true));
+        return node;
+    };
+    const preview = (look: BadgeLook | undefined): HTMLElement => {
+        const me = flackleMe(), card = element("div", "vackle-profile"), banner = element("div", "vackle-profile-banner");
+        const body = element("div", "vackle-profile-body"), avatar = element("div", "vackle-profile-avatar"), line = element("div", "vackle-profile-line");
+        banner.append(...picture(me?.banner_url)); avatar.append(...picture(me?.avatar_url));
+        line.append(element("p", "vackle-profile-handle", `@${me?.username ?? "you"}`));
+        const row = element("div", "vackle-profile-badges");
+        if (look) {
+            const shown = perk, badge = profileBadge(look, shown?.title ?? "Your badge", shown && (() => showPerk(look, shown, notify)));
+            drops.push(badge.dispose); row.append(badge.element);
+        }
+        if (account?.membership === "beyond") row.append(native("Flackle Beyond", "/badges/beyond-96.png"));
+        for (const badge of account?.badges ?? []) row.append(native(badge.name, badge.icon_url, badge.description ? `${badge.name}: ${badge.description}` : badge.name));
+        line.append(row);
+        body.append(avatar, element("p", "vackle-profile-name", me?.display_name || me?.username || "You"), line);
+        card.append(banner, body);
+        return card;
+    };
+    onDispose(root, clear);
     const segment = (label: string, action: () => void): HTMLButtonElement => {
         const node = element("button", "", label); node.type = "button"; node.addEventListener("click", action); return node;
     };
@@ -93,31 +123,29 @@ export function badgePage(submit: ((request: { user: string; image: string }) =>
     });
 
     function show(): void {
-        for (const dispose of disposers) dispose();
-        disposers = [];
+        clear();
         const blocked = access === "join";
-        const slots: HTMLElement[] = [];
-        if (access === "join") slots.push(element("span", "vackle-hint", "Join the Vackle server to get your own badge. Badges are for people who lift the server."));
+        if (blocked) stage.replaceChildren(element("span", "vackle-hint", "Join the Vackle server to get your own badge. Badges are for people who lift the server."));
         else {
-            if (own) slots.push(slot("Current", ...draw(own, [48], "Your badge")));
-            if (chosen) slots.push(slot("New", ...draw({ image: chosen.url }, [16, 24, 48], "Your new badge")));
-            if (!slots.length) slots.push(element("span", "vackle-hint", "You don't have a badge yet. Choose an image to get started."));
+            const caption = chosen ? "Preview of your new badge. It only shows to others once approved." : own ? "This is your badge on your profile." : "You don't have a badge yet. Choose an image to preview it here.";
+            stage.replaceChildren(preview(chosen ? { image: chosen.url } : own), element("span", "vackle-hint", caption));
         }
-        stage.replaceChildren(...slots);
         status.textContent = access === "join" ? "Not in the server" : access === "checking" ? "Checking…" : own ? "Active" : "None yet";
         choose.disabled = blocked;
         send.disabled = blocked || sending || !chosen;
         actions.replaceChildren(...access === "join" ? [join] : [choose, send, input]);
     }
 
-    const user = flackleMe()?.id;
+    const me = flackleMe(), user = me?.id;
+    if (me?.username) flackleStore<Accounts>("fetchProfile")?.getState().fetchProfile(me.username, me.id).then(result => { account = result; show(); }, () => undefined);
     const servers = flackleStore<{ servers?: { id: string }[] }>("setServerNotificationLevel")?.getState().servers;
     const inServer = !servers?.length || servers.some(server => server.id === SERVER);
     if (!inServer) access = "join";
     else if (current && user) {
         current().then(catalog => {
             own = catalog.badges.find(badge => badge.user === user);
-            invite = catalog.perk.link?.url ?? INVITE;
+            perk = catalog.perk;
+            invite = perk.link?.url ?? INVITE;
             access = "ok";
             show();
         }, () => { access = "ok"; status.textContent = "Couldn't check"; show(); });

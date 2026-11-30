@@ -17,6 +17,7 @@
  */
 
 import { isImage, type BadgeIcon, type BadgeLook, type BadgeShape } from "../shared/badgeDesign";
+import { tooltip } from "./tooltip";
 
 const svgNamespace = "http://www.w3.org/2000/svg";
 export const shapePaths: Record<BadgeShape, string> = {
@@ -70,4 +71,11 @@ export function badgeElement(look: BadgeLook, size: number, title: string, open?
         element.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); open(); } });
     }
     return { element, dispose: () => element.remove() };
+}
+
+export function profileBadge(look: BadgeLook, title: string, open?: () => void): { element: HTMLElement; dispose(): void } {
+    const badge = badgeElement(look, 20, title, open);
+    badge.element.style.cssText += ";padding:1.5px;box-sizing:border-box";
+    const unhint = tooltip(badge.element, "Vackle Lifter", true);
+    return { element: badge.element, dispose: () => { unhint(); badge.dispose(); } };
 }

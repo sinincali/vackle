@@ -35,14 +35,12 @@
 .vackle-logo { display: block; object-fit: contain; flex-shrink: 0; pointer-events: none; user-select: none; }
 .vackle-icon { display: block; flex-shrink: 0; }
 .vackle-glyph { display: block; flex-shrink: 0; width: 18px; height: 18px; background-color: currentColor; -webkit-mask: var(--vackle-logo) center / contain no-repeat; mask: var(--vackle-logo) center / contain no-repeat; }
-.vackle-nav-glyph { width: 20px; height: 20px; }
+.vackle-nav-icon { width: 18px; height: 18px; flex-shrink: 0; }
 .vackle-header-icon { width: 20px; height: 20px; color: var(--ui-text-secondary); }
 
-.vackle-native-navigation { display: flex; flex-direction: column; gap: 4px; }
-.vackle-nav-heading { margin: 0; padding: 12px 12px 6px; font-family: inherit; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--ui-text-primary); }
-.vackle-native-navigation button { color: var(--ui-text-secondary); transition: background-color 150ms, color 150ms; border-radius: 8px; }
-.vackle-native-navigation button[aria-selected=false] { background: transparent; }
-.vackle-native-navigation button[aria-selected=true] { background: var(--ui-layer-chip) !important; color: var(--ui-text-primary) !important; }
+.vackle-native-navigation { display: flex; flex-direction: column; gap: 2px; }
+.vackle-native-navigation button { color: var(--ui-text-secondary); }
+.vackle-native-navigation button[aria-selected=true] { background: var(--vackle-selected, var(--ui-layer-chip)) !important; color: var(--ui-text-primary) !important; }
 .settings-sidebar-nav:has([data-vackle-navigation] [aria-selected=true]) > div:not([data-vackle-navigation]) [role=tab] { background: transparent !important; color: var(--ui-text-secondary) !important; }
 .settings-sidebar-nav:has([data-vackle-navigation] [aria-selected=true]) > div:not([data-vackle-navigation]) [role=tab]::before { background-color: transparent !important; }
 
@@ -352,9 +350,18 @@
 .vackle-sync-actions button:hover:not(:disabled) { background: var(--vk-hover); color: var(--ui-text-primary); }
 .vackle-sync-actions button:focus-visible { outline: 2px solid var(--vk-focus); outline-offset: -2px; }
 .vackle-sync-actions button:disabled { opacity: .5; cursor: progress; }
-.vackle-badge-stage { display: flex; align-items: center; justify-content: center; gap: 40px; min-height: 108px; padding: 20px 16px; border-radius: var(--vk-radius-sm); background: var(--vk-field); text-align: center; }
-.vackle-badge-slot { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.vackle-badge-slot-row { display: flex; align-items: flex-end; gap: 14px; }
+.vackle-badge-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 108px; padding: 20px 16px; border-radius: var(--vk-radius-sm); background: var(--vk-field); text-align: center; }
+.vackle-profile { width: 100%; max-width: 350px; padding-bottom: 16px; overflow: hidden; border-radius: 16px; background: var(--ui-layer-shell); text-align: left; }
+.vackle-profile-banner { height: 111px; margin: 8px 8px 0; overflow: hidden; border-radius: 10px; background: var(--ui-layer-bar); }
+.vackle-profile-body { position: relative; margin-top: -46px; padding: 0 16px; }
+.vackle-profile-avatar { width: 84px; height: 84px; margin-bottom: 8px; overflow: hidden; border: 6px solid var(--ui-layer-shell); border-radius: 50%; background: var(--ui-layer-bar-elevated); }
+.vackle-profile :is(.vackle-profile-banner, .vackle-profile-avatar) img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vackle-profile .vackle-profile-name { overflow: hidden; font-size: 20px; font-weight: 700; line-height: 25px; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-text-primary); }
+.vackle-profile-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vackle-profile .vackle-profile-handle { overflow: hidden; font-size: 14px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-text-secondary); }
+.vackle-profile-badges { display: flex; flex-shrink: 0; align-items: center; gap: 2px; }
+.vackle-profile-badge { display: grid; place-items: center; width: 20px; height: 20px; color: rgb(255 255 255 / .8); }
+.vackle-profile-badge img { width: 20px; height: 20px; object-fit: contain; }
 .vackle-perk { align-items: center; text-align: center; gap: 22px; padding-top: 8px; }
 .vackle-perk-art { display: grid; place-items: center; width: 128px; height: 128px; }
 .vackle-perk p { max-width: 360px; margin: 0; font-size: 15px; line-height: 24px; color: var(--ui-text-secondary); }

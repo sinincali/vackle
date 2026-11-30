@@ -45,7 +45,7 @@ export function mountToolbox(button: HTMLButtonElement, store: SettingsStore): (
             fit(); return;
         }
         if (location === "profile") {
-            const status = document.querySelector('.bg-ui-bar:has(button[aria-label="Open public profile"]) > .relative');
+            const status = document.querySelector('button[aria-label^="Status: "][aria-label$="Change status"]');
             if (status && button.previousElementSibling !== status) status.after(button);
             if (!status) button.remove();
             button.dataset.placement = "profile";

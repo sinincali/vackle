@@ -44,9 +44,8 @@ export default {
             });
         }
         api.command({ id: "idle", label: "Toggle Idle", description: "Switch between idle and your normal status.", icon: "clock", run: () => setSetting("idle", !idle).catch(fail) });
-        api.observe("[data-status-picker] button", option => {
-            const label = option.querySelector("img")?.getAttribute("alt");
-            if (label !== "Online") {
+        api.observe('[data-context-submenu] button:has(img[src="/assets/online.svg"], img[src="/assets/dnd.svg"], img[src="/assets/offline.svg"])', option => {
+            if (option.querySelector("img")?.getAttribute("src") !== "/assets/online.svg") {
                 if (!idle) return;
                 const leave = (): void => void setSetting("idle", false).catch(fail);
                 option.addEventListener("click", leave);
@@ -54,11 +53,8 @@ export default {
             }
             const choice = option.cloneNode(true) as HTMLButtonElement; choice.dataset.vackleRoot = "";
             let choosing = false;
-            const icon = choice.querySelector("img")!; icon.src = "/assets/idle.svg"; icon.alt = "Idle"; icon.removeAttribute("srcset");
-            choice.querySelector("span")!.textContent = "Idle";
-            const plain = [...option.parentElement?.querySelectorAll<HTMLButtonElement>(":scope > button:not([data-vackle-root])") ?? []].map(button => button.className).find(name => name.includes("hover:"));
-            if (idle && plain) { choice.className = option.className; option.className = plain; }
-            else if (plain) choice.className = plain;
+            const icon = choice.querySelector("img")!; icon.src = "/assets/idle.svg"; icon.removeAttribute("srcset");
+            choice.lastElementChild!.textContent = "Idle";
             choice.addEventListener("click", () => { choosing = true; option.click(); choosing = false; if (!idle) void setSetting("idle", true).catch(fail); });
             const leave = (): void => { if (idle && !choosing) void setSetting("idle", false).catch(fail); };
             option.addEventListener("click", leave);

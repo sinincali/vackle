@@ -17,17 +17,15 @@
  */
 
 import type { Plugin } from "../../api/types";
-import { badgeElement } from "../../components/customBadge";
+import { profileBadge } from "../../components/customBadge";
 import { flackleStore } from "../../components/flackleStores";
 import { showPerk } from "../../components/perkModal";
 import { fiberProps } from "../../components/reactFiber";
-import { tooltip } from "../../components/tooltip";
 import type { BadgeCatalog, CustomBadge } from "../../shared/badgeDesign";
 
 const REFRESH = 10 * 60_000;
 const NAME = /^@(\S+)$/;
 type Who = { id?: unknown; username?: unknown } | null | undefined;
-const NATIVE = 20, INSET = 1.5;
 const nativeRow = (parent: Element): HTMLElement | undefined => [...parent.children].find((child): child is HTMLElement => child.hasAttribute("data-profile-badges"));
 
 export default {
@@ -74,8 +72,8 @@ export default {
         api.observe('p[class*="text-white/50"]', anchor => {
             const nameOf = (): string | undefined => NAME.exec(anchor.textContent?.trim() ?? "")?.[1], parent = anchor.parentElement;
             if (!nameOf() || !parent) return;
-            let shown: { element: HTMLElement; dispose(): void } | undefined, own: HTMLElement | undefined, inNative = false, unhint: (() => void) | undefined;
-            const clear = (): void => { unhint?.(); unhint = undefined; shown?.dispose(); shown = undefined; own?.remove(); own = undefined; };
+            let shown: { element: HTMLElement; dispose(): void } | undefined, own: HTMLElement | undefined, inNative = false;
+            const clear = (): void => { shown?.dispose(); shown = undefined; own?.remove(); own = undefined; };
             const place = (): void => {
                 clear();
                 const name = nameOf();
@@ -84,9 +82,7 @@ export default {
                 const look = found && (!found.username || found.username.toLowerCase() === name.toLowerCase()) ? found : undefined;
                 if (!look || !catalog) return;
                 const perk = catalog.perk, native = nativeRow(parent);
-                shown = badgeElement(look, NATIVE, perk.title, () => showPerk(look, perk, api.notify));
-                shown.element.style.cssText += `;padding:${INSET}px;box-sizing:border-box`;
-                unhint = tooltip(shown.element, "Vackle Lifter", true);
+                shown = profileBadge(look, perk.title, () => showPerk(look, perk, api.notify));
                 inNative = Boolean(native);
                 if (native) native.prepend(shown.element);
                 else {

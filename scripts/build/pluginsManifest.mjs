@@ -16,9 +16,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-// Writes dist/plugins.json, the plugin list that api.vackle.dev serves at /v1/plugins.
-// The line parser mirrors the one in the Vackle API (clients/github.rs, parse_plugin),
-// so the API returns exactly what it used to scrape from each index.ts.
 import { execFileSync } from "node:child_process";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";

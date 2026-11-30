@@ -66,7 +66,7 @@ export class SettingsIntegration {
         this.navigation?.remove();
         const nav = dialog.querySelector<HTMLElement>('.settings-sidebar-nav[role="tablist"]');
         const content = dialog.querySelector<HTMLElement>(".settings-scroll .simplebar-content");
-        const template = nav?.querySelector<HTMLButtonElement>('[role="tab"][class*="variantGhost"]') ?? nav?.querySelector<HTMLButtonElement>('[role="tab"]');
+        const template = nav?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="false"]') ?? nav?.querySelector<HTMLButtonElement>('[role="tab"]');
         if (!nav || !content || !template) return;
         this.dialog = dialog;
         this.nativeContent = content;
@@ -77,20 +77,21 @@ export class SettingsIntegration {
         const nativeHeading = nav.querySelector<HTMLElement>('[class*="select-none"][class*="text-xs"]');
         const title = nativeHeading?.cloneNode(false) as HTMLElement | undefined ?? document.createElement("p");
         title.textContent = "Vackle";
-        title.classList.add("vackle-nav-heading");
         group.append(title);
+        const current = nav.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.style.backgroundColor;
+        if (current) group.style.setProperty("--vackle-selected", current);
         for (const section of this.sections) {
-            const entry = template.cloneNode(true) as HTMLButtonElement;
+            const entry = template.cloneNode(false) as HTMLButtonElement;
             entry.removeAttribute("style");
-            entry.style.setProperty("--v2-button-radius", "8px");
-            entry.style.width = "100%";
             entry.setAttribute("aria-selected", "false");
             entry.setAttribute("aria-controls", "vackle-native-panel");
             entry.id = `vackle-tab-${section.id}`;
-            const label = entry.querySelector<HTMLElement>('[class*="labelText"]');
-            if (label) label.textContent = section.label; else entry.textContent = section.label;
-            const iconWrapper = entry.querySelector('[class*="iconWrapper"]');
-            iconWrapper?.replaceChildren(section.id === "overview" ? brandGlyph("vackle-nav-glyph") : uiIcon(section.id as IconName, 20));
+            const icon = section.id === "overview" ? brandGlyph() : uiIcon(section.id as IconName, 18);
+            icon.classList.add("vackle-nav-icon");
+            const label = document.createElement("span");
+            label.className = template.lastElementChild?.getAttribute("class") ?? "";
+            label.textContent = section.label;
+            entry.append(icon, label);
             entry.addEventListener("click", () => this.activate(section.id));
             entry.addEventListener("keydown", event => {
                 if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
@@ -101,7 +102,7 @@ export class SettingsIntegration {
             });
             group.append(entry);
         }
-        const footer = [...nav.children].find(child => child.querySelector('button[aria-label="Log out"]'));
+        const footer = [...nav.children].find(child => child.querySelector('button:not([role="tab"])'));
         nav.insertBefore(group, footer ?? null);
         this.navigation = group;
     }
@@ -125,7 +126,7 @@ export class SettingsIntegration {
         this.header.textContent = this.sections.find(entry => entry.id === section)?.label ?? "Vackle";
         this.headerIcon?.remove();
         const nativeIcon = this.nativeHeaderIcon ?? this.header.previousElementSibling;
-        const icon = this.navigation.querySelector(`#vackle-tab-${section} [class*="iconWrapper"] > *`)?.cloneNode(true);
+        const icon = this.navigation.querySelector(`#vackle-tab-${section} .vackle-nav-icon`)?.cloneNode(true);
         if (nativeIcon?.localName === "svg" && icon instanceof Element) {
             this.nativeHeaderIcon = nativeIcon; nativeIcon.classList.add("vackle-host-hidden");
             icon.classList.add("vackle-header-icon"); this.header.before(icon); this.headerIcon = icon;
