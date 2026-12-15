@@ -229,7 +229,7 @@
 
 #vackle-toolbox-button { box-sizing: border-box; flex: 0 0 32px; width: 32px; height: 24px; display: inline-flex; align-items: center; justify-content: center; margin: 0 4px 0 0; padding: 0; border: 0; border-radius: var(--vk-radius-sm); background: transparent; color: var(--ui-text-muted); cursor: pointer; }
 #vackle-toolbox-button:is([data-placement=titlebar], [data-placement=fallback]) { width: 33.33px; height: 32px; margin: 0; border-radius: 0; color: rgb(255 255 255 / .5); }
-#vackle-toolbox-button[data-placement=titlebar] { position: relative; flex: none; }
+#vackle-toolbox-button[data-placement=titlebar] { position: relative; flex: none; margin-right: -9px; }
 #vackle-toolbox-button[data-placement=fallback] { position: fixed; top: 0; right: 126px; }
 #vackle-toolbox-button[data-web]:is([data-placement=titlebar], [data-placement=fallback]) { right: 0; }
 #vackle-toolbox-button[data-placement=fallback] { z-index: 10000; }
@@ -247,24 +247,24 @@
 #vackle-toolbox-button:focus-visible { outline: 2px solid var(--vk-focus); outline-offset: -2px; }
 
 :is(#vackle-toolbox-menu, #vackle-toolbox-menu .vackle-submenu) { position: fixed; box-sizing: border-box; max-height: calc(100vh - 16px); overflow-y: auto; padding: 6px; border: 1px solid var(--vk-rule); border-radius: 16px;
-    background: radial-gradient(180px 110px at 30px 22px, color-mix(in srgb, var(--ui-text-primary) 10%, transparent), transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--ui-text-primary) 6%, var(--vk-surface)), var(--vk-surface) 140px), var(--vk-surface);
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ui-text-primary) 12%, transparent), 0 1px 2px #00000080, 0 12px 24px -8px #000000a6, 0 32px 64px #00000073; animation: vackle-menu-in 140ms cubic-bezier(.2, 0, 0, 1); scrollbar-width: thin; scrollbar-color: var(--ui-layer-bar-elevated) transparent; }
+    background: #17171d;
+    box-shadow: 0 0 24px #00000059, 0 0 4px #00000033; animation: vackle-menu-in 140ms cubic-bezier(.2, 0, 0, 1); scrollbar-width: thin; scrollbar-color: var(--ui-layer-bar-elevated) transparent; }
 #vackle-toolbox-menu:not(.vackle-submenu) { overflow: visible; }
 #vackle-toolbox-menu { backdrop-filter: none !important; filter: none !important; }
 #vackle-toolbox-menu[data-settled], #vackle-toolbox-menu[data-settled] .vackle-submenu { animation: none; }
 #vackle-toolbox-menu::after { content: none; }
-#vackle-toolbox-menu::before { content: ""; position: absolute; width: 11px; height: 11px; background: var(--vk-surface); transform: rotate(45deg); border-radius: 2px; }
+#vackle-toolbox-menu::before { content: ""; position: absolute; width: 11px; height: 11px; background: #17171d; transform: rotate(45deg); border-radius: 2px; }
 #vackle-toolbox-menu[data-side=top]::before { top: -6px; left: calc(var(--vk-caret) - 5.5px); border-top: 1px solid var(--vk-rule); border-left: 1px solid var(--vk-rule); }
 #vackle-toolbox-menu[data-side=bottom]::before { bottom: -6px; left: calc(var(--vk-caret) - 5.5px); border-bottom: 1px solid var(--vk-rule); border-right: 1px solid var(--vk-rule); }
 #vackle-toolbox-menu[data-side=left]::before { left: -6px; top: calc(var(--vk-caret) - 5.5px); border-bottom: 1px solid var(--vk-rule); border-left: 1px solid var(--vk-rule); }
 @keyframes vackle-menu-in { from { opacity: 0; } }
 #vackle-toolbox-menu { z-index: 2147483646; width: min(280px, calc(100vw - 16px)); color: var(--ui-text-primary); font-family: inherit; font-size: 13px; line-height: 20px; }
 #vackle-toolbox-menu .vackle-submenu { width: min(236px, calc(100vw - 16px)); border-radius: 14px; }
-#vackle-toolbox-menu .vackle-submenu { background: var(--vk-surface); box-shadow: 0 16px 40px #000000a6, 0 2px 8px #00000066; }
+#vackle-toolbox-menu .vackle-submenu { background: #17171d; box-shadow: 0 0 24px #00000059, 0 0 4px #00000033; }
 #vackle-toolbox-menu[hidden], #vackle-toolbox-menu [hidden] { display: none; }
 #vackle-toolbox-menu .vackle-menu-header { display: flex; align-items: center; gap: 10px; margin: 0; padding: 6px 10px 2px; color: var(--ui-text-primary); font-size: 14px; font-weight: 600; }
-#vackle-toolbox-menu .vackle-menu-wordmark { display: inline-flex; align-items: baseline; font-size: 23px; font-weight: 600; line-height: 1; letter-spacing: -.01em; }
-#vackle-toolbox-menu .vackle-menu-wordmark .vackle-glyph { display: inline-block; width: 1.3em; height: 1.3em; margin: 0 -7px 0 0; color: var(--ui-text-primary); transform: translateY(.23em); }
+#vackle-toolbox-menu .vackle-menu-wordmark { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; line-height: 24px; }
+#vackle-toolbox-menu .vackle-menu-wordmark .vackle-glyph { width: 22px; height: 22px; -webkit-mask: none; mask: none; background: var(--vackle-logo) center / contain no-repeat; }
 #vackle-toolbox-menu .vackle-menu-header .vackle-menu-version { margin-left: auto; color: var(--ui-text-muted); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
 #vackle-toolbox-menu button { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; font-weight: 500; text-align: left; cursor: pointer; }
 #vackle-toolbox-menu button .vackle-icon { color: var(--ui-text-secondary); transition: color var(--vk-ease); }
@@ -397,3 +397,42 @@
 #vackle-quickcss .vackle-qc-switch { color: var(--ui-text-secondary); font-size: 12px; }
 #vackle-quickcss [class*="V2Switch_trackOff"] { background: var(--ui-layer-bar-elevated); }
 
+.vackle-page .vackle-section[hidden], .vackle-color-panel[hidden] { display: none; }
+.vackle-color-trigger { display: flex; align-items: center; gap: 8px; height: var(--vk-control); padding: 0 12px 0 6px; border: 0; border-radius: var(--vk-radius); background: var(--vk-field); color: var(--ui-text-primary); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.vackle-color-swatch { width: 22px; height: 22px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .15); }
+.vackle-color-field { position: relative; }
+.vackle-color-panel { position: absolute; top: 100%; right: 0; z-index: 20; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; width: 240px; max-width: 100%; padding: 10px; border-radius: var(--vk-radius); background: var(--ui-layer-raised); box-shadow: var(--vk-shadow); }
+.vackle-color-panel .vackle-input { width: 100%; }
+.vackle-color-area { position: relative; height: 140px; border-radius: 6px; cursor: crosshair; touch-action: none; background: linear-gradient(transparent, #000), linear-gradient(90deg, #fff, hsl(var(--hue) 100% 50%)); }
+.vackle-color-dot { position: absolute; width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 3px #000; transform: translate(-50%, -50%); pointer-events: none; }
+.vackle-color-hue, .vackle-theme-slider { -webkit-appearance: none; appearance: none; height: 6px; margin: 0; border-radius: 3px; cursor: pointer; }
+.vackle-color-hue { background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+.vackle-color-hue::-webkit-slider-thumb, .vackle-theme-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .5); }
+.vackle-color-hue::-moz-range-thumb, .vackle-theme-slider::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+.vackle-page .vackle-studio { background: none; border: 0; box-shadow: none; }
+.vackle-page .vackle-studio [class*="V2Switch_root__"] { --v2-switch-track-on: var(--ui-text-accent) !important; --v2-switch-track-off: #3a3a44 !important; }
+.vackle-studio-bar { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px 18px; border-radius: 15px 15px 0 0; }
+.vackle-studio-bar h3 { flex: 1; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 600; }
+.vackle-studio-button, .vackle-studio-tab { height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ui-text-secondary); font: inherit; font-weight: 500; cursor: pointer; }
+.vackle-studio-button:hover, .vackle-studio-tab:hover { background: var(--vk-hover); color: var(--ui-text-primary); }
+.vackle-studio-save, .vackle-studio-save:hover { background: var(--ui-text-accent); color: #fff; }
+.vackle-studio-save:hover { filter: brightness(1.1); }
+.vackle-studio-tabs { display: flex; gap: 2px; width: fit-content; margin: 12px 18px 4px; padding: 4px; border-radius: 12px; background: color-mix(in srgb, var(--ui-text-primary) 6%, transparent); }
+.vackle-studio-tab[aria-pressed="true"] { background: color-mix(in srgb, var(--ui-text-primary) 10%, transparent); color: var(--ui-text-primary); }
+.vackle-studio-body { margin: 0 18px; padding: 4px 0 8px; }
+.vackle-studio-body textarea { margin: 8px 0; border: 1px solid var(--vk-rule); background: #1a1a1f; line-height: 1.6; }
+.vackle-studio-status { display: flex; justify-content: flex-end; gap: 12px; padding: 10px 18px 12px; color: var(--ui-text-muted); font-size: 12px; }
+.vackle-theme-range { display: flex; align-items: center; gap: 12px; }
+.vackle-theme-value { min-width: 4ch; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--ui-text-secondary); }
+.vackle-page .vackle-theme-slider { --at: calc(7px + var(--fill, 0) * (100% - 14px)); width: 220px; max-width: 36vw; height: 20px; border-radius: 0; background: linear-gradient(90deg, #ef5252 var(--at), #34343d var(--at)) center / 100% 4px no-repeat; }
+.vackle-page .vackle-theme-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .5); transition: transform .12s ease, box-shadow .12s ease; }
+.vackle-page .vackle-theme-slider:hover::-webkit-slider-thumb { transform: scale(1.15); }
+.vackle-page .vackle-theme-slider:is(:active, :focus-visible)::-webkit-slider-thumb { transform: scale(1.15); box-shadow: 0 0 0 5px rgb(239 82 82 / .25); }
+.vackle-page .vackle-theme-slider::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+.vackle-studio-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
+@media (max-width: 640px) { .vackle-studio-grid { grid-template-columns: 1fr; } }
+.vackle-studio-name { flex: 1; min-width: 0; max-width: 320px; height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ui-text-primary); font: inherit; font-size: 15px; font-weight: 600; outline: none; text-overflow: ellipsis; }
+.vackle-studio-name:hover { background: color-mix(in srgb, var(--ui-text-primary) 6%, transparent); }
+.vackle-studio-name:focus { background: color-mix(in srgb, var(--ui-text-primary) 10%, transparent); box-shadow: 0 0 0 2px var(--ui-text-accent); }
+.vackle-studio-name::placeholder { color: var(--ui-text-muted); font-weight: 500; }
+.vackle-studio-bar h3 .vackle-icon { margin-left: 2px; }

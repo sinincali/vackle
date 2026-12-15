@@ -28,6 +28,7 @@ import { Themes } from "./core/themes";
 import { UpdatePrompt } from "./core/updates";
 import { mobileMode } from "./core/mobileMode";
 import { Resources } from "./core/resources";
+import { browserMusic } from "./core/browserMusic";
 
 export type Call = <T = void>(method: string, payload: unknown, timeout?: number) => Promise<T>;
 export function bootstrap(config: BootstrapConfig, send: (request: { id: number; method: string; payload: unknown }) => void, connect: (call: Call) => Bridge): void {
@@ -57,6 +58,7 @@ export function bootstrap(config: BootstrapConfig, send: (request: { id: number;
     let panel: Awaited<ReturnType<typeof createSettingsPanel>> | undefined;
     let updates: UpdatePrompt | undefined;
     const mobile = new Resources("mobile", bridge);
+    const music = new Resources("browser-music", bridge);
     let stopped = false;
     let release: (() => void) | undefined;
     const handle: RuntimeHandle = {
@@ -77,6 +79,7 @@ export function bootstrap(config: BootstrapConfig, send: (request: { id: number;
             await initialization.catch(error => log("core", "Stopping incomplete initialization", error));
             await manager.shutdown();
             await mobile.dispose();
+            await music.dispose();
             await customCss.remove();
             await themes.dispose();
             await panel?.dispose();
@@ -107,6 +110,7 @@ export function bootstrap(config: BootstrapConfig, send: (request: { id: number;
         if (stopped) return;
         extensions = new Extensions();
         await mobileMode(extensions.scope("mobile", mobile), mobile).catch(error => log("mobile", "Mobile layout failed", error));
+        browserMusic(music);
         await manager.initialize();
         panel = await createSettingsPanel(manager, store, customCss, themes, config, bridge, extensions);
         updates = new UpdatePrompt(bridge, extensions.notices);

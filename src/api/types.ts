@@ -43,6 +43,7 @@ export interface Bridge {
     translate?(request: { text: string; from: string; to: string }): Promise<unknown>;
     fetchSound?(url: string): Promise<unknown>;
     fetchImage?(url: string): Promise<unknown>;
+    media?(request: MediaRequest): Promise<unknown>;
     updateStatus?(force: boolean): Promise<unknown>;
     updateInstall?(): Promise<unknown>;
     updateSkip?(version: string): Promise<void>;
@@ -76,9 +77,12 @@ export interface ResourceScope {
     openUri(uri: string): Promise<void>;
     translate(text: string, from: string, to: string): Promise<Translation>;
     image(url: string): Promise<Blob>;
+    media(request: MediaRequest): Promise<MediaState | null>;
     badges(): Promise<BadgeCatalog>;
     dispose(): Promise<void>;
 }
+export type MediaRequest = { action: "state" | "toggle" | "play" | "pause" | "next" | "previous"; have?: string } | { action: "seek"; position: number; have?: string };
+export interface MediaState { app: string; key: string; title: string; artist: string; album: string; playing: boolean; position: number; duration: number; cover?: string | null; canPrevious: boolean; canNext: boolean; canSeek: boolean; }
 export interface Branding { title: string | null; thumbnail: number | null; }
 export interface Translation { sourceLanguage: string; text: string; }
 export interface Plugin {

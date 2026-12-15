@@ -36,7 +36,7 @@ const contents = (button: Element): Element | null | undefined => button.parentE
 
 export default {
     id: "better-folders", name: "Better Folders", description: "Shows the servers of open folders in a separate sidebar, with options to close folders automatically.",
-    version: "1.0.0", author: "Xrm0s and contributors", tags: ["Organisation", "Appearance"], enabledByDefault: false,
+    version: "1.1.0", author: "Xrm0s and contributors", tags: ["Organisation", "Appearance"], enabledByDefault: false,
     settings: {
         sidebar: { label: "Show open folders in a separate sidebar", default: true },
         "close-others": { label: "Close other folders when opening a folder", default: false },
@@ -81,20 +81,43 @@ export default {
             const layer = Object.assign(document.createElement("div"), { className: "vackle-folder-pips" });
             sidebar.after(layer);
             const mirrors = new Map<HTMLElement, HTMLElement>();
+            const owners = new Map<HTMLElement, HTMLElement>();
+            const homes = new Map<HTMLElement, { frame: Element; rel: number; button: number }>();
+            const reserve = 84;
+            const fiberKeys = (element: Element, depth: number): string[] => {
+                const slot = Object.keys(element).find(name => name.startsWith("__reactFiber$"));
+                let fiber = slot ? (element as unknown as Record<string, unknown>)[slot] as { key?: unknown; return?: unknown } | null : null;
+                const keys: string[] = [];
+                for (let level = 0; fiber && level < depth; level++, fiber = fiber.return as typeof fiber) if (fiber.key != null) keys.push(String(fiber.key));
+                return keys;
+            };
             const release = (content: HTMLElement): void => {
-                for (const property of ["position", "left", "top", "z-index", "margin"]) content.style.removeProperty(property);
+                for (const property of ["position", "left", "top", "z-index", "margin", "clip-path"]) content.style.removeProperty(property);
                 delete content.dataset.vackleFolderContent;
+                owners.delete(content); homes.delete(content);
             };
             const place = (): void => {
                 const edge = `${sidebar.getBoundingClientRect().left}px`, seen = new Set<HTMLElement>();
+                const view = sidebar.getBoundingClientRect();
+                const clip = (element: HTMLElement, top: number, height: number): void => {
+                    const above = Math.max(0, view.top - top);
+                    const below = Math.max(0, top + height - (view.bottom - reserve));
+                    element.style.clipPath = above || below ? `inset(${above}px 0 ${below}px 0)` : "";
+                };
+                for (const content of placed.keys()) {
+                    if (content.style.position === "fixed" || homes.has(content)) continue;
+                    const frame = content.offsetParent ?? document.documentElement, frameTop = frame.getBoundingClientRect().top;
+                    const button = owners.get(content)?.getBoundingClientRect();
+                    homes.set(content, { frame, rel: content.getBoundingClientRect().top - frameTop, button: button ? button.top + button.height / 2 - frameTop : NaN });
+                }
+                const iconById = new Map<string, HTMLElement>();
+                for (const icon of document.querySelectorAll<HTMLElement>("[data-vackle-folder-content] [data-rail-icon]")) {
+                    const id = icon.getAttribute("data-rail-icon");
+                    if (id) iconById.set(id, icon);
+                }
+                const selectedId = /^\/app\/channels\/(\d+)/.exec(location.pathname)?.[1];
+                const selectedIcon = selectedId ? iconById.get(selectedId) : undefined;
                 for (const [content, slot] of placed) {
-                    for (const pip of content.parentElement?.querySelectorAll<HTMLElement>(":scope > .w-1.rounded-r-full, :scope > .w-1 > .rounded-r-full") ?? []) {
-                        seen.add(pip); pip.dataset.vackleFolderPip = "";
-                        let mirror = mirrors.get(pip);
-                        if (!mirror) { mirror = document.createElement("div"); mirrors.set(pip, mirror); layer.append(mirror); }
-                        const box = pip.getBoundingClientRect(), look = getComputedStyle(pip);
-                        Object.assign(mirror.style, { left: edge, top: `${box.top}px`, height: `${box.height}px`, opacity: look.opacity, background: look.backgroundColor });
-                    }
                     slot.style.height = `${content.offsetHeight}px`;
                     const box = slot.getBoundingClientRect();
                     const left = box.left + (box.width - content.offsetWidth) / 2;
@@ -102,6 +125,35 @@ export default {
                     const now = content.getBoundingClientRect();
                     if (Math.abs(now.left - left) > .5) content.style.left = `${parseFloat(content.style.left) + left - now.left}px`;
                     if (Math.abs(now.top - box.top) > .5) content.style.top = `${parseFloat(content.style.top) + box.top - now.top}px`;
+                    clip(content, box.top, content.offsetHeight);
+                    const home = homes.get(content), clone = slot.parentElement?.firstElementChild;
+                    const iconCenters = [...content.querySelectorAll<HTMLElement>("[data-rail-icon]")].map(icon => { const r = icon.getBoundingClientRect(); return r.top + r.height / 2; });
+                    const pips = [...content.parentElement?.querySelectorAll<HTMLElement>(".w-1.rounded-r-full, .w-1 > .rounded-r-full") ?? []];
+                    for (const pip of pips) {
+                        seen.add(pip); pip.dataset.vackleFolderPip = "";
+                        let mirror = mirrors.get(pip);
+                        if (!mirror) { mirror = document.createElement("div"); mirrors.set(pip, mirror); layer.append(mirror); }
+                        const rect = pip.getBoundingClientRect(), look = getComputedStyle(pip);
+                        const keys = fiberKeys(pip, 8);
+                        const byKey = content.contains(pip) ? undefined : keys.map(key => iconById.get(key)).find(found => found);
+                        const byUrl = !byKey && rect.height >= 16 && selectedIcon && content.contains(selectedIcon) ? selectedIcon : undefined;
+                        const owner = byKey ?? byUrl;
+                        let center = rect.top + rect.height / 2;
+                        if (owner) { const ownerBox = owner.getBoundingClientRect(); center = ownerBox.top + ownerBox.height / 2; }
+                        else if (home && home.frame.isConnected && !content.contains(pip)) {
+                            const along = center - home.frame.getBoundingClientRect().top;
+                            if (along < home.rel) {
+                                if (clone && Number.isFinite(home.button)) { const head = clone.getBoundingClientRect(); center = head.top + head.height / 2 + (along - home.button); }
+                            } else {
+                                center = box.top + (along - home.rel);
+                                const nearest = iconCenters.reduce((best, value) => Math.abs(value - center) < Math.abs(best - center) ? value : best, Infinity);
+                                if (Math.abs(nearest - center) <= 24) center = nearest;
+                            }
+                        }
+                        const top = center - rect.height / 2;
+                        Object.assign(mirror.style, { left: edge, top: `${top}px`, height: `${rect.height}px`, opacity: look.opacity, background: look.backgroundColor });
+                        clip(mirror, top, rect.height);
+                    }
                 }
                 for (const [pip, mirror] of mirrors) if (!seen.has(pip)) { mirror.remove(); mirrors.delete(pip); delete pip.dataset.vackleFolderPip; }
                 frame = placed.size && performance.now() < until ? requestAnimationFrame(place) : 0;
@@ -131,7 +183,7 @@ export default {
                         for (const { name, value } of button.attributes) header.setAttribute(name, value);
                         header.innerHTML = button.innerHTML;
                     }
-                    built.set(button, group); originals.set(header, button);
+                    built.set(button, group); originals.set(header, button); owners.set(content, button);
                     content.dataset.vackleFolderContent = ""; placed.set(content, slot); previous.delete(content);
                     return [group];
                 });
@@ -150,11 +202,19 @@ export default {
                 else original.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: event.clientX, clientY: event.clientY, button: 2, buttons: 2 }));
             };
             sidebar.addEventListener("click", forward); sidebar.addEventListener("contextmenu", forward);
+            const wheel = (event: WheelEvent): void => {
+                if (!(event.target instanceof Element) || !event.target.closest("[data-vackle-folder-content], .vackle-folder-sidebar")) return;
+                event.preventDefault();
+                sidebar.scrollBy({ top: event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY });
+                kick();
+            };
+            document.addEventListener("wheel", wheel, { passive: false, capture: true });
             const watcher = new MutationObserver(schedule);
             watcher.observe(rail, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["aria-expanded", "class", "src", "href"] });
             render();
             return () => {
                 watcher.disconnect(); cancelAnimationFrame(frame);
+                document.removeEventListener("wheel", wheel, true);
                 for (const type of moves) rail.removeEventListener(type, kick);
                 window.removeEventListener("scroll", scrolled, true); window.removeEventListener("resize", kick);
                 for (const content of placed.keys()) release(content);
@@ -163,6 +223,6 @@ export default {
                 sidebar.remove(); layer.remove();
             };
         });
-        await resources.style("[data-vackle-folder-content]{background:none!important;box-shadow:none!important}[data-vackle-folder-pip]{visibility:hidden!important}.vackle-folder-pips{position:fixed;inset:0;pointer-events:none;z-index:21}.vackle-folder-pips>div{position:absolute;width:4px;border-radius:0 4px 4px 0}.vackle-folder-slot{width:48px;flex-shrink:0}.vackle-folder-sidebar{display:flex;flex-direction:column;align-items:center;gap:12px;width:72px;flex-shrink:0;padding:12px 0;overflow-y:auto;scrollbar-width:none;border-left:1px solid rgb(255 255 255 / .04)}.vackle-folder-sidebar[hidden]{display:none}.vackle-folder-group>[data-rail-icon] *{pointer-events:none}.vackle-folder-group{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 4px 0;border-radius:20px;background:rgb(255 255 255 / .03)}");
+        await resources.style("[data-vackle-folder-content]{background:none!important;box-shadow:none!important}[data-vackle-folder-pip]{visibility:hidden!important}.vackle-folder-pips{position:fixed;inset:0;pointer-events:none;z-index:21}.vackle-folder-pips>div{position:absolute;width:4px;border-radius:0 4px 4px 0}.vackle-folder-slot{width:48px;flex-shrink:0}.vackle-folder-sidebar{display:flex;flex-direction:column;align-items:center;gap:12px;width:72px;flex-shrink:0;padding:12px 0 84px;overflow-y:auto;scrollbar-width:none;border-left:1px solid rgb(255 255 255 / .04)}.vackle-folder-sidebar[hidden]{display:none}.vackle-folder-group>[data-rail-icon] *{pointer-events:none}.vackle-folder-group{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 4px 0;border-radius:20px;background:rgb(255 255 255 / .03)}");
     }
 } satisfies Plugin;

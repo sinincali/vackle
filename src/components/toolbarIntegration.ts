@@ -60,7 +60,7 @@ export function mountToolbox(button: HTMLButtonElement, store: SettingsStore): (
         if (titlebar && spacer) {
             if (button.parentElement !== titlebar || button.nextElementSibling !== titlebarAnchor(titlebar, spacer, button)) titlebar.insertBefore(button, titlebarAnchor(titlebar, spacer, button));
             button.dataset.placement = "titlebar";
-            watchBar.disconnect(); watchBar.observe(titlebar, { childList: true });
+            watchBar.disconnect(); watchBar.observe(titlebar, { childList: true, subtree: true });
             fit();
             return;
         }

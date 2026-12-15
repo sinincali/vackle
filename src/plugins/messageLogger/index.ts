@@ -18,8 +18,12 @@
 
 import type { Plugin } from "../../api/types";
 import { flackleAuth, flackleStore } from "../../components/flackleStores";
+import { deletedPanel, type LoggedMessage } from "./panel";
 
-interface Message { id: string; content?: string; is_deleted?: boolean; edited_at?: string; sender?: { id?: string } }
+interface Message {
+    id: string; content?: string; is_deleted?: boolean; edited_at?: string; created_at?: string; sender?: LoggedMessage["sender"];
+    attachments?: { filename?: string; name?: string }[];
+}
 interface Messages {
     cache: Record<string, { messages: Message[] } | undefined>;
     pendingDeletes: object;
@@ -29,9 +33,10 @@ interface Messages {
 
 export default {
     id: "message-logger", name: "Message Logger", description: "Keeps deleted messages visible and shows the earlier versions of edited messages. Logs last until Flackle restarts.",
-    version: "1.0.0", author: "Xrm0s and contributors", tags: ["Chat", "Utility"], enabledByDefault: false,
+    version: "1.1.0", author: "Xrm0s and contributors", tags: ["Chat", "Utility"], enabledByDefault: false,
     settings: {
         "log-deletes": { label: "Keep deleted messages", default: true },
+        "deleted-panel": { label: "Deleted messages panel (Alt+Shift+D)", default: true },
         "log-edits": { label: "Keep edit history", default: true },
         "ignore-self": { label: "Ignore your own messages", default: false },
         "delete-style": { label: "Deleted message style", default: "Red text", options: ["Red text", "Faded"] }
@@ -42,6 +47,8 @@ export default {
         if (!store || !auth) throw new Error("Flackle's message or account store was not found");
         const deleted = new Map<string, string>();
         const edits = new Map<string, string[]>();
+        const log: LoggedMessage[] = [];
+        const changed = settings["deleted-panel"] !== false ? await deletedPanel(log, api, resources) : () => {};
         const decorate = (row: HTMLElement): void => {
             const id = row.dataset.messageId!;
             row.classList.toggle("vackle-deleted", deleted.has(id));
@@ -62,7 +69,14 @@ export default {
         const update: Messages["updateMessage"] = (conversation, id, patch) => {
             const message = store.getState().cache[conversation]?.messages.find(entry => entry.id === id);
             const logged = message && !message.is_deleted && !(settings["ignore-self"] === true && message.sender?.id === auth.getState().user?.id);
-            if (logged && patch.is_deleted === true && settings["log-deletes"] !== false) { deleted.set(id, conversation); refresh(id); return; }
+            if (logged && patch.is_deleted === true && settings["log-deletes"] !== false) {
+                deleted.set(id, conversation); refresh(id);
+                log.unshift({ id, conversation, content: message.content ?? "", sent: message.created_at, sender: message.sender,
+                    files: message.attachments?.map(file => file.filename ?? file.name ?? "file") ?? [] });
+                log.length = Math.min(log.length, 500);
+                changed();
+                return;
+            }
             if (logged && settings["log-edits"] !== false && typeof patch.content === "string" && patch.edited_at && message.content && patch.content !== message.content)
                 edits.set(id, [...edits.get(id) ?? [], message.content]);
             original(conversation, id, patch);
@@ -80,6 +94,8 @@ export default {
             run: target => {
                 const id = target.dataset.messageId!; const conversation = deleted.get(id);
                 edits.delete(id); deleted.delete(id);
+                const index = log.findIndex(entry => entry.id === id);
+                if (index >= 0) { log.splice(index, 1); changed(); }
                 if (conversation) store.getState().removeMessage(conversation, id); else refresh(id);
             }
         });

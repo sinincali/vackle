@@ -20,6 +20,9 @@ import type { CustomCss } from "../core/customCss";
 import { presets, type Themes } from "../core/themes";
 import type { SettingsStore } from "../settings/settingsStore";
 import { openQuickCss } from "./quickCssWindow";
+import { openExternal } from "./openExternal";
+import { saveFile } from "./saveFile";
+import { readStudio, themeStudio } from "./themeStudio";
 import { button, element, heading, onDispose, settingRow, syncToggle, toggle, type RunAction } from "./primitives";
 
 function importer(label: string, accept: (file: File) => void): HTMLInputElement {
@@ -30,16 +33,33 @@ function importer(label: string, accept: (file: File) => void): HTMLInputElement
 export function themePage(section: "themes" | "css", themes: Themes, customCss: CustomCss, store: SettingsStore,
     run: RunAction, external?: () => Promise<void>): HTMLElement {
     const root = element("div", "vackle-page");
-    root.append(heading(section === "themes" ? "Themes" : "QuickCSS", section === "themes" ? "Import local CSS themes. Each theme can be enabled independently." : "Edit CSS without changing Flackle's files. Saved in Vackle's data directory."));
+    root.append(heading(section === "themes" ? "Themes" : "QuickCSS", section === "themes" ? "Create your own, or get one from the community. Each theme can be enabled independently." : "Edit CSS without changing Flackle's files. Saved in Vackle's data directory."));
     if (section === "themes") {
         const file = importer("Import theme", selected => void run(() => themes.importFile(selected)));
         const actions = element("div", "vackle-actions"); actions.append(button("Import theme", () => file.click(), "", "import"), file);
+        const slot = element("div");
+        let watcher: ReturnType<typeof setInterval> | undefined;
+        const close = (): void => { clearInterval(watcher); slot.replaceChildren(); list.hidden = false; void themes.preview(""); };
+        const edit = (id?: string): void => {
+            close();
+            list.hidden = true;
+            const current = store.value.themes.find(theme => theme.id === id);
+            slot.append(themeStudio(current ? readStudio(current.css) : null, css => void themes.preview(css),
+                (name, css) => void run(async () => { await themes.save(name, css, id); close(); }), close));
+            watcher = setInterval(() => { if (!slot.isConnected) close(); }, 500);
+            slot.scrollIntoView?.({ block: "nearest" });
+        };
+        actions.prepend(button("Create theme", () => edit(), "vackle-primary"));
+        actions.append(button("Browse community themes", () => openExternal("https://vackle.dev/themes", message => void run(async () => { throw new Error(message); }, false)), "", "external"));
         for (const preset of presets) if (!store.value.themes.some(theme => theme.id === preset.id))
             actions.append(button(`Add ${preset.name}`, () => void run(() => themes.addPreset(preset.id)), "vackle-ghost"));
         const list = element("section", "vackle-section"); list.append(actions);
         for (const theme of store.value.themes) {
             const name = presets.find(preset => preset.id === theme.id)?.name ?? theme.name;
-            list.append(settingRow(name, theme.enabled ? "Active" : "Inactive", button("Remove", () => void run(() => themes.remove(theme.id)), "vackle-ghost"),
+            const extra: HTMLElement[] = [];
+            if (readStudio(theme.css)) extra.push(button("Edit", () => edit(theme.id), "vackle-ghost"),
+                button("Export", () => void run(async () => { await saveFile(`${name.replace(/[^\w -]/g, "") || "theme"}.css`, async () => new Blob([theme.css], { type: "text/css" })); }, false), "vackle-ghost"));
+            list.append(settingRow(name, theme.enabled ? "Active" : "Inactive", ...extra, button("Remove", () => void run(() => themes.remove(theme.id)), "vackle-ghost"),
                 toggle(`Enable theme ${name}`, theme.enabled, enabled => void run(() => themes.setEnabled(theme.id, enabled)))));
         }
         if (!store.value.themes.length) {
@@ -47,7 +67,8 @@ export function themePage(section: "themes" | "css", themes: Themes, customCss: 
             empty.append(element("p", "vackle-empty-title", "No themes installed"), element("p", "", "Import a .css file to add your first theme."));
             list.append(empty);
         }
-        root.append(list);
+        list.append(element("p", "vackle-hint", "Community themes open in your browser. Download a .css file there, then import it here."));
+        root.append(slot, list);
     } else {
         const control = toggle("Enable custom CSS", store.value.css.enabled, enabled => {
             const input = control.querySelector("input")!; input.disabled = true;

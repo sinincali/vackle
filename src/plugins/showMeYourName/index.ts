@@ -30,7 +30,7 @@ const messageOf = (element: Element): Message | undefined => {
 
 export default {
     id: "show-me-your-name", name: "Show Me Your Name", description: "Shows usernames next to display names and nicknames in chat and the member list.",
-    version: "1.0.0", author: "Xrm0s and contributors", tags: ["Chat", "Appearance"], enabledByDefault: false,
+    version: "1.0.1", author: "Xrm0s and contributors", tags: ["Chat", "Appearance"], enabledByDefault: false,
     settings: {
         mode: { label: "Display style", default: "Nickname (username)", options: ["Nickname (username)", "Username (nickname)", "Username only"] },
         replies: { label: "Also show usernames in replies", default: true },
@@ -40,7 +40,7 @@ export default {
         const mode = String(settings.mode);
         const show = (target: HTMLElement, username: string | undefined): void | (() => void) => {
             const shown = target.textContent?.trim();
-            if (!shown || !username || shown.toLowerCase() === username.toLowerCase()) return;
+            if (!shown || !username || shown.replace(/^@/, "").toLowerCase() === username.toLowerCase()) return;
             const extra = Object.assign(document.createElement("span"), { className: "vackle-username" });
             if (mode === "Nickname (username)") extra.textContent = ` (${username})`;
             else {

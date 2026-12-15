@@ -37,7 +37,7 @@ export function createToolbox(manager: PluginManager, store: SettingsStore, cust
     const menu = element("div"); menu.id = "vackle-toolbox-menu"; menu.hidden = true;
     menu.setAttribute("role", "menu"); menu.setAttribute("aria-label", "Vackle Toolbox");
     const status = element("p", "vackle-menu-status"); status.setAttribute("role", "status");
-    const hideTip = tooltip(button, "Vackle Toolbox", () => ["panel", "profile"].includes(button.dataset.placement ?? "") ? "above" : "below", () => menu.hidden === true);
+    const hideTip = tooltip(button, "Vackle Toolbox", () => ["panel", "profile"].includes(button.dataset.placement ?? "") ? "dock" : "below", () => menu.hidden === true);
     const unmount = mountToolbox(button, store); document.body.append(menu);
     let disposed = false;
     let hoverTimer: ReturnType<typeof setTimeout> | undefined;
@@ -133,7 +133,7 @@ export function createToolbox(manager: PluginManager, store: SettingsStore, cust
         hideSubmenus(); submenus.length = 0; menu.replaceChildren();
         const states = manager.status(); const enabled = states.filter(state => state.active).length; const saved = store.value;
         const header = element("div", "vackle-menu-header"); const wordmark = element("span", "vackle-menu-wordmark"); wordmark.setAttribute("role", "img"); wordmark.setAttribute("aria-label", "Vackle");
-        const rest = element("span", "", "ackle"); rest.setAttribute("aria-hidden", "true"); wordmark.append(brandGlyph(), rest);
+        const rest = element("span", "", "Vackle"); rest.setAttribute("aria-hidden", "true"); wordmark.append(brandGlyph(), rest);
         header.append(wordmark, ...version ? [element("span", "vackle-menu-version", `v${version}`)] : []);
         menu.append(header); heading(menu, "Customize");
         item(menu, "Settings", () => { close(); openSettings(); }, { icon: "overview", keys: ["Ctrl", "Shift", "V"] });

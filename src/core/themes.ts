@@ -33,6 +33,15 @@ export class Themes {
         await this.store.update(settings => { settings.themes.push({ id: `theme-${crypto.randomUUID()}`, name: file.name, enabled: true, css }); });
         await this.apply();
     }
+    preview(css: string): Promise<void> { return this.bridge.style("theme-preview", css); }
+    async save(name: string, css: string, id?: string): Promise<void> {
+        await this.store.update(settings => {
+            const theme = settings.themes.find(entry => entry.id === id);
+            if (theme) Object.assign(theme, { name, css });
+            else settings.themes.push({ id: `theme-${crypto.randomUUID()}`, name, css, enabled: true });
+        });
+        await this.apply();
+    }
     async addPreset(id: string): Promise<void> {
         const preset = presets.find(entry => entry.id === id); if (!preset) throw new Error("Preset not found");
         await this.store.update(settings => { if (!settings.themes.some(theme => theme.id === id)) settings.themes.push({ ...preset, enabled: true }); });
@@ -43,5 +52,5 @@ export class Themes {
         await this.apply();
     }
     async remove(id: string): Promise<void> { await this.store.update(settings => { settings.themes = settings.themes.filter(theme => theme.id !== id); }); await this.apply(); }
-    dispose(): Promise<void> { return this.bridge.style("themes", ""); }
+    async dispose(): Promise<void> { await this.preview(""); await this.bridge.style("themes", ""); }
 }

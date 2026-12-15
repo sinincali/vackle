@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import type { Branding, Bridge, ResourceScope, Translation } from "../api/types";
+import type { Branding, Bridge, MediaRequest, MediaState, ResourceScope, Translation } from "../api/types";
 import { badgeCatalog, type BadgeCatalog } from "../shared/badgeDesign";
 import { log } from "../utils/logger";
 
@@ -63,6 +63,15 @@ export class Resources implements ResourceScope {
         const result = await this.bridge.fetchImage?.(url) as { type?: unknown; data?: unknown } | null | undefined;
         if (typeof result?.type !== "string" || typeof result.data !== "string") throw new Error("Could not download the image");
         return new Blob([Uint8Array.from(atob(result.data), char => char.charCodeAt(0))], { type: result.type });
+    }
+    async media(request: MediaRequest): Promise<MediaState | null> {
+        if (!this.bridge.media) throw new Error("Music controls only work in the desktop app; run Vackle.exe and choose Repair");
+        const result = await this.bridge.media(request) as Partial<MediaState> | null;
+        if (!result) return null;
+        const { title, artist, playing, position, duration } = result;
+        if (typeof result.key !== "string" || typeof title !== "string" || typeof artist !== "string" || typeof playing !== "boolean" || typeof position !== "number" || typeof duration !== "number") throw new Error("Unexpected media response");
+        return { app: String(result.app ?? ""), key: result.key, title, artist, album: String(result.album ?? ""), playing, position, duration, ...result.cover !== undefined ? { cover: typeof result.cover === "string" ? result.cover : null } : {},
+            canPrevious: result.canPrevious === true, canNext: result.canNext === true, canSeek: result.canSeek === true };
     }
     async badges(): Promise<BadgeCatalog> {
         if (!this.bridge.badges) throw new Error("Custom badges are unavailable; run Vackle.exe and choose Repair");
