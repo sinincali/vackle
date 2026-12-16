@@ -167,6 +167,13 @@ export default {
             let queued = false;
             const render = (): void => {
                 queued = false; originals.clear();
+                if (getComputedStyle(column).flexDirection === "row") {
+                    for (const content of placed.keys()) release(content);
+                    placed.clear(); built.clear(); sidebar.replaceChildren(); sidebar.hidden = true;
+                    for (const [pip, mirror] of mirrors) { mirror.remove(); delete pip.dataset.vackleFolderPip; }
+                    mirrors.clear();
+                    return;
+                }
                 const kept = built; built = new Map();
                 const previous = new Set(placed.keys()); placed.clear();
                 const groups = [...rail.querySelectorAll<HTMLButtonElement>(folder)].flatMap(button => {
@@ -210,10 +217,12 @@ export default {
             };
             document.addEventListener("wheel", wheel, { passive: false, capture: true });
             const watcher = new MutationObserver(schedule);
+            const turned = new ResizeObserver(schedule);
+            turned.observe(column);
             watcher.observe(rail, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["aria-expanded", "class", "src", "href"] });
             render();
             return () => {
-                watcher.disconnect(); cancelAnimationFrame(frame);
+                watcher.disconnect(); turned.disconnect(); cancelAnimationFrame(frame);
                 document.removeEventListener("wheel", wheel, true);
                 for (const type of moves) rail.removeEventListener(type, kick);
                 window.removeEventListener("scroll", scrolled, true); window.removeEventListener("resize", kick);

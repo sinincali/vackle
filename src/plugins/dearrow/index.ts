@@ -45,7 +45,7 @@ export default {
             void lookup.then(branding => {
                 if (!live || !button.isConnected) return;
                 const card = button.closest("[data-embed-content]");
-                const heading = card?.querySelector<HTMLElement>('a[class*="group/title"] > span:last-child, p.font-medium.text-ui-primary');
+                const heading = card?.querySelector<HTMLElement>("a.font-medium > span:last-child, p.font-medium");
                 if (settings.titles !== false && branding.title && heading) {
                     const original = heading.textContent ?? ""; const label = button.getAttribute("aria-label"); const tip = heading.getAttribute("title");
                     heading.textContent = branding.title; heading.title = `Original: ${original}`;

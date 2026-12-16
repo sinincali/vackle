@@ -25,7 +25,7 @@ function rows(): Row[] {
         let own: unknown;
         for (const props of fiberProps(element, 3)) own ??= props.isOwn;
         const id = element.dataset.messageId;
-        return id && !id.startsWith("ephemeral-") && element.querySelector('button[aria-label="Reply"]') ? [{ element, id, own: own === true }] : [];
+        return id && !id.startsWith("ephemeral-") && typeof own === "boolean" ? [{ element, id, own }] : [];
     }).sort((a, b) => a.element.getBoundingClientRect().top - b.element.getBoundingClientRect().top);
 }
 export function nextId(ids: string[], current: string | null, up: boolean): string | null {
@@ -41,12 +41,18 @@ export default {
     start({ resources, api }) {
         let replying: string | null = null; let editing: string | null = null;
         api.onRoute(() => { replying = null; editing = null; });
-        const press = (row: Row, label: string): void => row.element.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)?.click();
         const reveal = (row: Row): void => {
             const box = row.element.getBoundingClientRect();
             if (box.bottom < 150 || box.top - innerHeight >= -150) row.element.scrollIntoView({ block: "center" });
         };
         const wait = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 30));
+        const press = async (row: Row, label: string): Promise<void> => {
+            const find = (): HTMLButtonElement | null => row.element.querySelector(`button[aria-label="${label}"]`);
+            const hidden = !find();
+            if (hidden) { row.element.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); await wait(); }
+            find()?.click();
+            if (hidden) row.element.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
+        };
         const steps: (() => Promise<void>)[] = []; let running = false;
         const enqueue = (step: () => Promise<void>): void => {
             steps.push(step);
@@ -69,7 +75,7 @@ export default {
             editing = nextId(own.map(row => row.id), editing, up);
             const row = own.find(entry => entry.id === editing);
             if (!row) return;
-            press(row, "Edit message"); reveal(row);
+            await press(row, "Edit message"); reveal(row);
             await wait();
         };
         const cancels = (): HTMLButtonElement[] => [...document.querySelectorAll<HTMLButtonElement>('button[aria-label^="Cancel reply"]')];
@@ -82,7 +88,7 @@ export default {
             for (const cancel of open) cancel.click();
             if (open.length) await wait();
             if (!row) return;
-            press(row, "Reply"); reveal(row);
+            await press(row, "Reply"); reveal(row);
             document.querySelector<HTMLTextAreaElement>("textarea.rich-composer-input")?.focus({ preventScroll: true });
             await wait();
         };

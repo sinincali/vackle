@@ -27,7 +27,7 @@ export default {
     id: "mention-avatars", name: "Mention Avatars", description: "Shows the user's avatar next to @mentions in messages and in the message box.",
     version: "1.0.0", author: "Xrm0s and contributors", tags: ["Appearance", "Chat"], enabledByDefault: false,
     async start({ resources, api }) {
-        api.observe('button[data-user-card-trigger][class*="5865F2"]', mention => {
+        api.observe('[data-chat-copy-token^="<@"]:not([data-chat-copy-token^="<@&"]) > button', mention => {
             for (const props of fiberProps(mention, 3)) {
                 const avatar = (props.user as { avatar_url?: unknown } | undefined)?.avatar_url;
                 if (typeof avatar !== "string" || !avatar.startsWith("https://")) continue;

@@ -69,7 +69,7 @@ export default {
             } catch (error) { log("Could not load the badge list", error); }
         };
 
-        api.observe('p[class*="text-white/50"]', anchor => {
+        api.observe("div.flex.items-center.gap-2 > p.truncate.min-w-0", anchor => {
             const nameOf = (): string | undefined => NAME.exec(anchor.textContent?.trim() ?? "")?.[1], parent = anchor.parentElement;
             if (!nameOf() || !parent) return;
             let shown: { element: HTMLElement; dispose(): void } | undefined, own: HTMLElement | undefined, inNative = false;

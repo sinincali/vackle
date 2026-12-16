@@ -30,7 +30,7 @@ export interface LoggedMessage {
     files: string[];
 }
 
-const css = `.vackle-deletes{position:fixed;z-index:10000;display:flex;flex-direction:column;box-sizing:border-box;width:min(346px,calc(100vw - 24px));max-height:min(660px,calc(100vh - 64px));border:1px solid var(--ui-chrome-border);border-radius:16px;background:#17171d;color:var(--ui-text-primary);font-size:14px;line-height:20px;box-shadow:0 0 24px #00000059,0 0 4px #00000033}
+const css = `.vackle-deletes{position:fixed;z-index:10000;display:flex;flex-direction:column;box-sizing:border-box;width:min(346px,calc(100vw - 24px));max-height:min(660px,calc(100vh - 64px));border:1px solid var(--ui-chrome-border);border-radius:16px;background:var(--vackle-menu,var(--ui-layer-content,#17171d));color:var(--ui-text-primary);font-size:14px;line-height:20px;box-shadow:0 0 24px #00000059,0 0 4px #00000033}
 .vackle-deletes header{display:flex;align-items:center;gap:8px;padding:10px 8px 8px 18px}
 .vackle-deletes h2{flex:1;height:28px;margin:0;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;line-height:28px;white-space:nowrap}
 .vackle-deletes h2 .vackle-icon{margin:0;color:var(--ui-text-primary)}
@@ -69,7 +69,7 @@ const css = `.vackle-deletes{position:fixed;z-index:10000;display:flex;flex-dire
 .vackle-deletes-empty{padding:28px 16px;text-align:center;color:var(--ui-text-muted)}
 .vackle-deletes-clear{display:block;margin:4px auto 0;padding:4px 12px;border:0;border-radius:8px;background:transparent;color:var(--ui-text-muted);font:inherit;font-size:12px;cursor:pointer}
 .vackle-deletes-clear:hover{color:var(--ui-text-primary)}
-#vackle-deletes-button{box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center;width:33.33px;height:32px;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:rgb(255 255 255/.5);cursor:pointer}
+#vackle-deletes-button{box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:32px;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:rgb(255 255 255/.5);cursor:pointer}
 #vackle-deletes-button:hover,#vackle-deletes-button[aria-expanded=true]{color:#fff}`;
 
 type Filter = "all" | "servers" | "dms";
@@ -164,7 +164,7 @@ export async function deletedPanel(log: LoggedMessage[], api: PluginApi, resourc
     trigger.replaceChildren(uiIcon("trash", 18));
     const hideTip = tooltip(trigger, "Deleted Messages", true, () => !panel);
     trigger.addEventListener("click", () => { hideTip(); open(); });
-    api.observe('button[aria-label^="Inbox"]', inbox => { anchor = inbox; inbox.before(trigger); return () => trigger.remove(); });
+    api.observe('button[aria-label^="Inbox"]', inbox => { anchor = inbox; (document.querySelector('[data-tauri-drag-region="true"] > :has(button[aria-label="Customize theme"])') ?? inbox).before(trigger); return () => trigger.remove(); });
     api.command({ id: "deleted-messages", label: "Deleted Messages", description: "View messages that were deleted.", run: () => { if (!panel) open(); } });
     resources.listen(window, "keydown", event => {
         const key = event as KeyboardEvent;

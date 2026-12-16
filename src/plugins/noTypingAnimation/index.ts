@@ -21,5 +21,5 @@ import type { Plugin } from "../../api/types";
 export default {
     id: "no-typing-animation", name: "No Typing Animation", description: "Stops the bouncing dots in typing indicators.",
     version: "1.0.0", author: "Xrm0s and contributors", tags: ["Appearance", "Accessibility"], enabledByDefault: false,
-    async start({ resources }) { await resources.style(".typing-dot-bounce{animation:none!important}"); }
+    async start({ resources }) { await resources.style("@keyframes typing-dot-bounce{0%,100%{transform:none}}"); }
 } satisfies Plugin;

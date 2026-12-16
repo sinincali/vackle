@@ -33,7 +33,7 @@ export default {
     id: "quick-mention", name: "Quick Mention", description: "Adds a quick mention button to the message actions bar.",
     version: "1.0.0", author: "Xrm0s and contributors", tags: ["Chat", "Shortcuts"], enabledByDefault: false,
     start({ api }) {
-        api.observe('[data-message-id] div[class~="-top-3"] > span.inline-flex > button[aria-label="Reply"]', reply => {
+        api.observe('[data-message-id] div[class~="-top-3"] span.inline-flex > button[aria-label="Reply"]', reply => {
             const row = reply.closest<HTMLElement>("[data-message-id]"); const anchor = reply.parentElement!;
             let author: unknown;
             for (const props of row ? fiberProps(row, 3) : []) author ??= (props.message as { sender?: { id?: unknown } } | undefined)?.sender?.id;

@@ -65,7 +65,7 @@ export default {
         const picture = (event: MouseEvent): void => {
             const target = event.target instanceof Element ? event.target : null;
             if (event.button !== 0 || !target || target.closest('[data-vackle-root], a, button:not([aria-label$="full profile"])')) return;
-            const avatar = target.closest(".rounded-full.p-1\\.5.bg-ui-raised");
+            const avatar = target.closest(".rounded-full.p-1\\.5");
             for (const props of fiberProps(target, 8)) {
                 const id = (props.user as { id?: unknown } | undefined)?.id ?? props.userId;
                 if (typeof id !== "string") continue;

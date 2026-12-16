@@ -29,6 +29,7 @@ import { UpdatePrompt } from "./core/updates";
 import { mobileMode } from "./core/mobileMode";
 import { Resources } from "./core/resources";
 import { browserMusic } from "./core/browserMusic";
+import { restoreClassNames } from "./components/classNames";
 
 export type Call = <T = void>(method: string, payload: unknown, timeout?: number) => Promise<T>;
 export function bootstrap(config: BootstrapConfig, send: (request: { id: number; method: string; payload: unknown }) => void, connect: (call: Call) => Bridge): void {
@@ -61,6 +62,7 @@ export function bootstrap(config: BootstrapConfig, send: (request: { id: number;
     const music = new Resources("browser-music", bridge);
     let stopped = false;
     let release: (() => void) | undefined;
+    let stopClassNames: (() => void) | undefined;
     const handle: RuntimeHandle = {
         ready: false, version: config.version, hostVersion: config.hostVersion, session: config.session,
         plugins: () => manager.status(),
@@ -85,6 +87,7 @@ export function bootstrap(config: BootstrapConfig, send: (request: { id: number;
             await panel?.dispose();
             updates?.dispose();
             extensions?.dispose();
+            stopClassNames?.();
             window.removeEventListener("pagehide", pagehide);
             for (const request of pending.values()) { clearTimeout(request.timer); request.reject(new Error("Vackle stopped")); }
             pending.clear();
@@ -108,6 +111,7 @@ export function bootstrap(config: BootstrapConfig, send: (request: { id: number;
             observer.observe(document.body, { childList: true, subtree: true });
         });
         if (stopped) return;
+        stopClassNames = restoreClassNames();
         extensions = new Extensions();
         await mobileMode(extensions.scope("mobile", mobile), mobile).catch(error => log("mobile", "Mobile layout failed", error));
         browserMusic(music);

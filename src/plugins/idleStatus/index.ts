@@ -31,6 +31,7 @@ export default {
         const presence = flackleStore<Presence>("setSelfIsIdle");
         if (!socket || !presence) throw new Error("Flackle's presence stores were not found");
         const idle = settings.idle === true;
+        let choosing = false;
         const fail = (error: unknown): void => api.notify(error instanceof Error ? error.message : String(error), "error");
         if (idle) {
             const setIdle = socket.getState().setIdle; const setSelfIsIdle = presence.getState().setSelfIsIdle;
@@ -44,21 +45,28 @@ export default {
             });
         }
         api.command({ id: "idle", label: "Toggle Idle", description: "Switch between idle and your normal status.", icon: "clock", run: () => setSetting("idle", !idle).catch(fail) });
-        api.observe('[data-context-submenu] button:has(img[src="/assets/online.svg"], img[src="/assets/dnd.svg"], img[src="/assets/offline.svg"])', option => {
-            if (option.querySelector("img")?.getAttribute("src") !== "/assets/online.svg") {
-                if (!idle) return;
-                const leave = (): void => void setSetting("idle", false).catch(fail);
-                option.addEventListener("click", leave);
-                return () => option.removeEventListener("click", leave);
-            }
-            const choice = option.cloneNode(true) as HTMLButtonElement; choice.dataset.vackleRoot = "";
-            let choosing = false;
-            const icon = choice.querySelector("img")!; icon.src = "/assets/idle.svg"; icon.removeAttribute("srcset");
-            choice.lastElementChild!.textContent = "Idle";
-            choice.addEventListener("click", () => { choosing = true; option.click(); choosing = false; if (!idle) void setSetting("idle", true).catch(fail); });
+        const status = (name: string): string => `[data-context-submenu] button:has(path[fill="var(--ui-status-${name})"])`;
+        api.observe(["online", "dnd", "offline"].map(status).join(), option => {
+            const online = option.matches(status("online"));
             const leave = (): void => { if (idle && !choosing) void setSetting("idle", false).catch(fail); };
             option.addEventListener("click", leave);
-            option.after(choice);
+            const menu = option.parentElement!;
+            if (menu.querySelector("[data-vackle-root]")) return () => option.removeEventListener("click", leave);
+            const choice = option.cloneNode(true) as HTMLButtonElement; choice.dataset.vackleRoot = "";
+            const dot = choice.querySelector("path")!;
+            dot.setAttribute("fill", "var(--ui-status-idle)");
+            dot.setAttribute("d", "M8 0a8 8 0 1 1 0 16a8 8 0 1 1 0-16ZM8 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8Z");
+            choice.lastElementChild!.textContent = "Idle";
+            choice.addEventListener("click", () => {
+                if (online) { choosing = true; option.click(); choosing = false; }
+                else document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+                if (!idle) void setSetting("idle", true).catch(fail);
+            });
+            if (online) option.after(choice); else option.before(choice);
+            requestAnimationFrame(() => {
+                const over = menu.offsetTop + menu.offsetHeight + 8 - innerHeight;
+                if (over > 0) menu.style.marginTop = `-${over}px`;
+            });
             return () => { option.removeEventListener("click", leave); choice.remove(); };
         });
     }

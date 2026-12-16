@@ -46,7 +46,7 @@ export class ContextMenus {
         if (!matches.length) return;
         this.clear();
         const attach = (): boolean => {
-            const menu = [...document.querySelectorAll<HTMLElement>('[data-context-submenu="true"]')].find(element => element.isConnected && element.getBoundingClientRect().width > 0);
+            const menu = [...document.querySelectorAll<HTMLElement>('div[data-context-submenu="true"]')].find(element => element.isConnected && element.getBoundingClientRect().width > 0);
             if (!menu) return false;
             this.pending?.disconnect(); this.pending = undefined;
             if (this.timeout) clearTimeout(this.timeout);
@@ -127,7 +127,7 @@ export class ContextMenus {
         };
         this.pending = new MutationObserver(() => { attach(); });
         this.pending.observe(document.body, { childList: true, subtree: true });
-        this.timeout = setTimeout(() => { this.pending?.disconnect(); this.pending = undefined; this.timeout = undefined; }, 250);
+        this.timeout = setTimeout(() => { this.pending?.disconnect(); this.pending = undefined; this.timeout = undefined; }, 1500);
         queueMicrotask(attach);
     }
     register(owner: string, action: ContextAction): () => void {

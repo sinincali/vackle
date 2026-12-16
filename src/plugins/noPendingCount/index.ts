@@ -21,5 +21,5 @@ import type { Plugin } from "../../api/types";
 export default {
     id: "no-pending-count", name: "No Pending Count", description: "Hides the pending friend request count on the Friends button and the Pending tab.",
     version: "1.0.0", author: "Xrm0s and contributors", tags: ["Appearance", "Friends"], enabledByDefault: false,
-    async start({ resources }) { await resources.style('a[href="/app/friends"] > .font-manrope.rounded-full,[role="tab"][aria-label="Pending"] > .font-manrope.rounded-full{display:none!important}'); }
+    async start({ resources }) { await resources.style('a[href="/app/friends"] > .rounded-full,[role="tab"][aria-label="Pending"] > .rounded-full{display:none!important}'); }
 } satisfies Plugin;

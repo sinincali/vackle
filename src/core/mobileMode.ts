@@ -23,7 +23,7 @@ const phone = "(pointer: coarse) and (max-width: 779px)";
 const left = ".relative.flex.shrink-0.h-full.bg-ui-rail";
 const rail = `${left} > .select-none.flex.flex-col.items-center`;
 const right = "div.w-68.shrink-0.h-full";
-const header = ".flex.flex-col.h-full > .relative.z-10.shrink-0.h-13";
+const header = ".flex.flex-col.h-full > .relative.shrink-0.h-13";
 const typing = "input, textarea, select, [contenteditable=''], [contenteditable='true']";
 const menuIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 6.75A.75.75 0 0 1 3.75 6h16.5a.75.75 0 0 1 0 1.5H3.75A.75.75 0 0 1 3 6.75ZM3 12a.75.75 0 0 1 .75-.75h16.5a.75.75 0 0 1 0 1.5H3.75A.75.75 0 0 1 3 12Zm0 5.25a.75.75 0 0 1 .75-.75h16.5a.75.75 0 0 1 0 1.5H3.75a.75.75 0 0 1-.75-.75Z" clip-rule="evenodd"/></svg>';
 const backIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.72 12.53a.75.75 0 0 1 0-1.06l7.5-7.5a.75.75 0 1 1 1.06 1.06L9.31 12l6.97 6.97a.75.75 0 1 1-1.06 1.06l-7.5-7.5Z" clip-rule="evenodd"/></svg>';
@@ -33,7 +33,7 @@ const css = `html.vackle-mobile, html.vackle-mobile body { overflow: hidden !imp
 html.vackle-mobile { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 html.vackle-mobile :is(input, textarea, select) { font-size: 16px !important; }
 html.vackle-mobile body { position: fixed !important; left: 0; right: 0; top: var(--vackle-mobile-top, 0px); height: var(--vackle-mobile-height, 100dvh); }
-html.vackle-mobile :is(body > div[data-simplebar].w-full, .relative.flex.h-screen.w-screen) { height: calc(var(--vackle-mobile-height, 100dvh) - var(--titlebar-h, 0px)) !important; }
+html.vackle-mobile :is(body > div[data-simplebar].w-full, [data-theme-workspace]) { height: calc(var(--vackle-mobile-height, 100dvh) - var(--titlebar-h, 0px)) !important; }
 html.vackle-mobile [aria-label="Flackle Mobile coming soon"] { display: none !important; }
 html.vackle-mobile ${left} { position: fixed !important; top: var(--titlebar-h, 0px); bottom: 0; left: 0; height: auto !important; z-index: 60; transform: translateX(-100%); will-change: transform; contain: layout paint; }
 html.vackle-mobile ${left} .w-72 { width: min(288px, calc(100vw - 126px)) !important; }

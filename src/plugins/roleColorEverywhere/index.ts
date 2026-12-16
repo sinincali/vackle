@@ -52,10 +52,10 @@ export default {
             return () => { element.style.removeProperty("color"); element.style.removeProperty("background-color"); };
         };
         if (settings["chat-mentions"] !== false) {
-            api.observe('button[data-user-card-trigger][class*="5865F2"]', mention => {
+            api.observe('[data-chat-copy-token^="<@"]:not([data-chat-copy-token^="<@&"]) > button', mention => {
                 let serverId = currentServer();
                 for (const props of fiberProps(mention, 3)) if (typeof props.serverId === "string") { serverId = props.serverId; break; }
-                return paint(mention, colorOf(serverId, memberById(serverId, mention.dataset.userCardTrigger)), true);
+                return paint(mention, colorOf(serverId, memberById(serverId, mention.parentElement?.dataset.chatCopyToken?.replace(/\D/g, ""))), true);
             });
             api.observe(".rich-composer-input ~ * span.absolute > span.truncate.px-1", label => {
                 const chip = label.parentElement!;

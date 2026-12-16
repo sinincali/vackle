@@ -61,7 +61,7 @@ export default {
                 const svg = uiIcon("clock", 16); svg.classList.add("w-4", "h-4"); svg.style.marginBottom = "4.5px"; icon.append(svg);
                 const stamp = header.querySelector(":scope > span.cursor-default"); if (stamp) stamp.before(icon); else header.append(icon);
             };
-            api.observe("[data-message-id] .text-md.font-medium.text-white:is(button[data-user-card-trigger], span)", author => {
+            api.observe("[data-message-id] .font-medium.text-ui-primary:is(button[data-user-card-trigger], span)", author => {
                 if (!author.closest("[data-message-id]") || !author.parentElement) return undefined;
                 const refresh = (): void => sync(author); headers.set(author, refresh); refresh();
                 return () => { headers.delete(author); author.parentElement?.querySelector(":scope > span[data-vackle-timeout]")?.remove(); };

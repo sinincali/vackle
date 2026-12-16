@@ -16,8 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-const arrow = '<div style="position:absolute;pointer-events:none;width:16px;height:6px;top:-6px;z-index:1"><svg width="16" height="7" viewBox="0 0 16 7" aria-hidden="true" style="position:absolute;top:0;left:0"><path d="M 1.771 5.75 L 6.304 1.565 Q 8 0 9.696 1.565 L 14.229 5.75 L 14.229 7 L 1.771 7 Z" fill="#23232C"/></svg></div>';
-const dockArrow = '<div style="position:absolute;pointer-events:none;width:16px;height:6px;bottom:-6px;z-index:1"><svg width="16" height="7" viewBox="0 0 16 7" aria-hidden="true" style="position:absolute;bottom:0;left:0"><g transform="translate(16 7) rotate(180)"><path d="M 1.771 5.75 L 6.304 1.565 Q 8 0 9.696 1.565 L 14.229 5.75 L 14.229 7 L 1.771 7 Z" fill="#1A1A21"/><path d="M 1.771 5.75 L 6.304 1.565 Q 8 0 9.696 1.565 L 14.229 5.75" fill="none" stroke="#23232C" stroke-width="0.5" stroke-linecap="butt" stroke-linejoin="round"/></g></svg></div>';
+const arrow = '<div style="position:absolute;pointer-events:none;width:16px;height:6px;top:-6px;z-index:1"><svg width="16" height="7" viewBox="0 0 16 7" aria-hidden="true" style="position:absolute;top:0;left:0"><path d="M 1.771 5.75 L 6.304 1.565 Q 8 0 9.696 1.565 L 14.229 5.75 L 14.229 7 L 1.771 7 Z" fill="var(--ui-layer-tooltip-raised,#26262f)"/></svg></div>';
+const dockArrow = '<div style="position:absolute;pointer-events:none;width:16px;height:6px;bottom:-6px;z-index:1"><svg width="16" height="7" viewBox="0 0 16 7" aria-hidden="true" style="position:absolute;bottom:0;left:0"><g transform="translate(16 7) rotate(180)"><path d="M 1.771 5.75 L 6.304 1.565 Q 8 0 9.696 1.565 L 14.229 5.75 L 14.229 7 L 1.771 7 Z" fill="var(--ui-layer-tooltip-raised,#26262f)"/><path d="M 1.771 5.75 L 6.304 1.565 Q 8 0 9.696 1.565 L 14.229 5.75" fill="none" stroke="var(--ui-tooltip-border-strong,#2d2d39)" stroke-width="0.5" stroke-linecap="butt" stroke-linejoin="round"/></g></svg></div>';
 
 export function tooltip(target: HTMLElement, label: string | (() => string), below: boolean | (() => "below" | "above" | "dock") = false, enabled: () => boolean = () => true, wrap = false): () => void {
     let tip: HTMLElement | undefined;
@@ -31,13 +31,13 @@ export function tooltip(target: HTMLElement, label: string | (() => string), bel
         tip.setAttribute("role", "tooltip"); tip.dataset.vackleRoot = "";
         if (side !== "plain") {
             const box = Object.assign(document.createElement("div"), { textContent: text });
-            box.style.cssText = (side === "dock" ? "position:relative;padding:6px 10px;border-radius:8px;background:#1a1a21;border:.5px solid #23232c;color:rgb(255 255 255 / .9);font-size:14px;line-height:20px;" : "position:relative;padding:8px 12px;border-radius:12px;background:#23232c;color:rgb(255 255 255 / .9);font-size:14px;line-height:20px;") + (wrap ? "width:max-content;max-width:280px;white-space:pre-line" : "white-space:nowrap");
+            box.style.cssText = (side === "dock" ? "position:relative;padding:6px 10px;border-radius:8px;background:var(--ui-layer-tooltip-raised,#26262f);border:.5px solid var(--ui-tooltip-border-strong,#2d2d39);color:var(--ui-text-primary,#fff);font-size:14px;line-height:20px;" : "position:relative;padding:8px 12px;border-radius:12px;background:var(--ui-layer-tooltip-raised,#26262f);color:var(--ui-text-primary,#fff);font-size:14px;line-height:20px;") + (wrap ? "width:max-content;max-width:280px;white-space:pre-line" : "white-space:nowrap");
             box.insertAdjacentHTML("afterbegin", side === "below" ? arrow : side === "dock" ? dockArrow : arrow.replace("top:-6px", "bottom:-6px;transform:rotate(180deg)"));
             tip.style.cssText = "position:fixed;z-index:300;pointer-events:none;user-select:none" + (side === "dock" ? ";box-shadow:0 0 4px rgba(0,0,0,.15)" : "");
             tip.append(box);
         } else {
             tip.textContent = text;
-            tip.style.cssText = "position:fixed;z-index:300;pointer-events:none;padding:6px 10px;border-radius:8px;background:var(--ui-layer-tooltip-elevated,#28282f);color:rgb(255 255 255 / .9);font-size:13px;font-weight:500;white-space:nowrap;box-shadow:0 4px 12px rgb(0 0 0 / .35)";
+            tip.style.cssText = "position:fixed;z-index:300;pointer-events:none;padding:6px 10px;border-radius:8px;background:var(--ui-layer-tooltip-raised,#26262f);color:var(--ui-text-primary,#fff);font-size:13px;font-weight:500;white-space:nowrap;box-shadow:0 4px 12px rgb(0 0 0 / .35)";
         }
         document.body.append(tip);
         const anchor = target.getBoundingClientRect(), size = tip.getBoundingClientRect();

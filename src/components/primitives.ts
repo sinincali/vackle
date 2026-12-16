@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { nativeClass } from "./nativeClasses";
+import { nativeClass, tag as restoreClasses } from "./classNames";
 import { uiIcon, type IconName } from "./icons";
 
 const disposers = new WeakMap<HTMLElement, () => void>();
@@ -25,6 +25,7 @@ export function disposeView(root: HTMLElement): void { disposers.get(root)?.(); 
 export function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text = ""): HTMLElementTagNameMap[K] {
     const node = document.createElement(tag);
     node.className = className;
+    restoreClasses(node);
     if (text) node.textContent = text;
     return node;
 }

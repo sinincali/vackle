@@ -16,13 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { flackleExport } from "./flackleStores";
 import type { PopupMenuItem } from "./popupMenu";
 
-let cached: ((url: string) => Promise<void>) | undefined;
 export function openExternal(url: string, notify: (message: string, level?: "info" | "error") => void): void {
-    cached ??= flackleExport<(url: string) => Promise<void>>("openExternal:()=>", value => typeof value === "function");
-    Promise.resolve().then(() => cached ? cached(url) : void window.open(url, "_blank", "noopener,noreferrer"))
+    const tauri = Reflect.get(window, "__TAURI_INTERNALS__") as { invoke?(command: string, args: unknown): Promise<void> } | undefined;
+    Promise.resolve().then(() => tauri?.invoke ? tauri.invoke("plugin:opener|open_url", { url }) : void window.open(url, "_blank", "noopener,noreferrer"))
         .catch(error => notify(`Couldn't open the link: ${error instanceof Error ? error.message : String(error)}`, "error"));
 }
 export function searchItems(engines: readonly (readonly [string, string])[], query: string, notify: (message: string, level?: "info" | "error") => void, all = false): PopupMenuItem[] {

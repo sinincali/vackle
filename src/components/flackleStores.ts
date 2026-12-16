@@ -21,15 +21,24 @@ type Require = ((id: string) => Record<string, unknown>) & { m: Record<string, u
 const cache = new WeakMap<Require, Map<string, unknown>>();
 const runtimes = new WeakMap<object, Require>();
 
-export function flackleExport<T>(needle: string, accept: (value: unknown, name: string) => boolean): T | undefined {
+function flackleRequire(): Require | undefined {
     const chunks = Reflect.get(window, Object.keys(window).find(name => name.startsWith("webpackChunk")) ?? "") as { push?(chunk: unknown): void } | undefined;
     if (!chunks) return undefined;
     let require = runtimes.get(chunks);
     if (!require) {
         chunks.push?.([[Symbol("vackle")], {}, (found: Require) => { require = found; }]);
-        if (!require) return undefined;
-        runtimes.set(chunks, require);
+        if (require) runtimes.set(chunks, require);
     }
+    return require;
+}
+export function flackleModule(needle: string): Record<string, unknown> | undefined {
+    const require = flackleRequire();
+    const id = require && Object.keys(require.m).find(entry => String(require.m[entry]).includes(needle));
+    return require && id ? require(id) : undefined;
+}
+export function flackleExport<T>(needle: string, accept: (value: unknown, name: string) => boolean): T | undefined {
+    const require = flackleRequire();
+    if (!require) return undefined;
     const known = cache.get(require) ?? new Map<string, unknown>();
     cache.set(require, known);
     if (known.has(needle)) return known.get(needle) as T;

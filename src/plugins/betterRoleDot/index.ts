@@ -20,7 +20,7 @@ import type { Plugin } from "../../api/types";
 import { copyText, roleFromElement } from "../../components/flackleRole";
 
 const pill = "span.inline-flex.rounded-md.text-xs";
-const dot = `${pill} > .rounded-full.shrink-0[aria-hidden="true"][style]`;
+const dot = `${pill} > .w-2\\.5.h-2\\.5.shrink-0[aria-hidden="true"][style]`;
 export default {
     id: "better-role-dot", name: "Better Role Dot", description: "Click the coloured dot on a role to copy its colour.",
     version: "1.0.0", author: "Xrm0s and contributors", tags: ["Roles", "Appearance"], enabledByDefault: false,

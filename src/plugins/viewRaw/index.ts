@@ -82,7 +82,7 @@ export default {
         if (settings["message-context-menu"] === true)
             api.contextMenu({ id: "view-message-raw", label: "View Raw", icon: "css", after: "Copy Message ID", selector: "[data-message-id]", matches: row => messageOf(row) !== undefined && !row.querySelector("[data-user-card-trigger]:hover"), run: viewMessage });
         const leftViews = settings["click-method"] !== "Right click to view the raw content.";
-        api.observe('[data-message-id] div[class~="-top-3"] > span.inline-flex > button[aria-label="Reply"]', reply => {
+        api.observe('[data-message-id] div[class~="-top-3"] span.inline-flex > button[aria-label="Reply"]', reply => {
             const row = reply.closest<HTMLElement>("[data-message-id]")!;
             if (!messageOf(row)) return undefined;
             const wrapper = reply.parentElement!.cloneNode(true) as HTMLElement; wrapper.dataset.vackleQuick = "";

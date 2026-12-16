@@ -90,7 +90,7 @@ function recentEmoji(count: number): string[] {
 
 const graphemes = (text: string): string[] => text.split(/(<a?:\w+:[\w-]+>)/).flatMap(chunk => custom.test(chunk) ? [chunk]
     : [...new Intl.Segmenter().segment(chunk)].map(part => part.segment).filter(part => part.trim()));
-const cornerReaction = 'button.context-menu-corner-action[aria-label^="React with "]';
+const cornerReaction = 'button[data-context-submenu="true"][aria-label^="React with "]';
 function reactionTarget(row: HTMLElement): { conversationId: string, messageId: string } | undefined {
     let conversationId: unknown;
     for (const props of fiberProps(row, 3)) if (typeof props.conversationId === "string" && props.canAddReactions !== false) conversationId = props.conversationId;
@@ -128,7 +128,7 @@ export default {
         resources.add(() => { document.removeEventListener("contextmenu", menu, true); closeMenu?.(); });
         const messages = flackleStore<Messages>("toggleReaction");
         if (!messages) throw new Error("Flackle's message store was not found");
-        api.observe('[data-message-id] div[class~="-top-3"] > span.inline-flex > button[aria-label="Add reaction"]', add => {
+        api.observe('[data-message-id] div[class~="-top-3"] span.inline-flex > button[aria-label="Add reaction"]', add => {
             const row = add.closest<HTMLElement>("[data-message-id]"); const anchor = add.parentElement;
             if (add.closest("[data-vackle-quick]")) return;
             const target = row && reactionTarget(row);

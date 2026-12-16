@@ -18,7 +18,7 @@
 
 import type { Plugin } from "../../api/types";
 
-const frame = ".relative.flex.h-screen.w-screen.overflow-hidden.bg-ui-frame";
+const frame = "[data-theme-workspace]";
 const rail = `${frame} > .relative.flex.shrink-0.h-full.bg-ui-rail`;
 const side = "366px";
 const hidden = ":not(:has(> .bg-ui-rail > .w-72:not(.absolute)))";
@@ -59,18 +59,21 @@ ${rail} > :not(.w-\[78px\]):not(.absolute) > * {
 ${rail} .w-72.h-full.bg-ui-shell {
     width: 100% !important;
 }
-${rail} > .absolute {
+${rail} > .absolute.bottom-0 {
     right: auto !important;
     width: ${side};
 }
+${rail} > [aria-label="Resize sidebar"] {
+    display: none;
+}
 ${frame}:has(> .w-68) {
-    grid-template-columns: ${side} minmax(0, 1fr) 272px;
+    grid-template-columns: ${side} minmax(0, 1fr) var(--member-list-w, 272px);
 }
 ${frame}${hidden} {
     grid-template-columns: 0px minmax(0, 1fr);
 }
 ${frame}${hidden}:has(> .w-68) {
-    grid-template-columns: 0px minmax(0, 1fr) 272px;
+    grid-template-columns: 0px minmax(0, 1fr) var(--member-list-w, 272px);
 }
 ${frame} > .flex-1.min-w-0.h-full.flex.flex-col {
     grid-column: 2;
@@ -171,13 +174,16 @@ ${frame} > .vackle-mobile-scrim {
 .nav-rail-scroll [data-rail-clip="true"] > .flex-col {
     width: auto !important;
 }
-.nav-rail-scroll .pointer-events-none.absolute.left-0.top-1\/2 {
-    top: -8px !important;
-    left: 50% !important;
-    width: 24px !important;
-    height: 4px !important;
-    translate: -50% 0 !important;
-    border-radius: 0 0 9999px 9999px !important;
+.nav-rail-scroll .pointer-events-none.absolute.left-0.w-1.rounded-r-full {
+    left: calc(50% - 2px) !important;
+    top: -4px !important;
+    border-radius: 9999px !important;
+    bottom: auto !important;
+    translate: 0 -50% !important;
+    rotate: 90deg;
+}
+[role="tooltip"][data-vackle-rail-tip] {
+    translate: -60px calc(50% + 34px);
 }
 .nav-rail-scroll .pointer-events-none.absolute.inset-y-0.left-0.z-10.w-1 {
     inset: -8px 0 auto 0 !important;
@@ -219,5 +225,20 @@ ${frame} > .w-90 {
 export default {
     id: "horizontal-servers", name: "Horizontal Server List", description: "Moves the server list from the left side into a bar across the top of Flackle, with the channel list and chat below it.",
     version: "1.0.0", author: "moon", tags: ["Appearance", "Organisation"], enabledByDefault: false,
-    async start({ resources }) { await resources.style(css); }
+    async start({ resources, api }) {
+        await resources.style(css);
+        const current = document.createElement("style");
+        const mark = (): void => {
+            const server = /^\/app\/channels\/(\d+)\//.exec(location.pathname)?.[1];
+            current.textContent = server ? `.nav-rail-scroll [data-rail-clip="true"] a[href^="/app/channels/${server}/"]::after{content:'';position:absolute;top:-10px;left:8px;width:24px;height:4px;border-radius:9999px;background:var(--ui-text-primary);opacity:.8}` : "";
+        };
+        resources.add(() => current.remove());
+        const navigation = Reflect.get(window, "navigation") as EventTarget | undefined;
+        if (navigation) resources.listen(navigation, "currententrychange", mark);
+        document.head.append(current); mark();
+        api.observe('[role="tooltip"]', tip => {
+            if (document.querySelector(".nav-rail-scroll :hover")) tip.setAttribute("data-vackle-rail-tip", "");
+            return () => tip.removeAttribute("data-vackle-rail-tip");
+        });
+    }
 } satisfies Plugin;

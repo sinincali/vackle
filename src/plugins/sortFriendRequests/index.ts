@@ -40,7 +40,7 @@ export default {
         };
         resources.add(social.subscribe(sort)); sort(social.getState());
         if (settings["show-dates"] === false) return;
-        api.observe("div.space-y-1 > div[data-animate-on-hover]", row => {
+        api.observe("div[data-animate-on-hover]:not([data-message-id])", row => {
             let request: Request | undefined;
             for (const props of fiberProps(row, 3)) if (typeof props.type === "string" && props.request) { request = props.request as Request; break; }
             const since = request ? new Date(time(request)) : undefined;

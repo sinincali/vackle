@@ -88,7 +88,7 @@ export default {
             const set = views.get(id) ?? new Set(); set.add(render); views.set(id, set); render();
             return () => { set.delete(render); if (!set.size) views.delete(id); box.remove(); };
         });
-        api.observe('[data-message-id] div[class~="-top-3"] > span.inline-flex > button[aria-label="Reply"]', reply => {
+        api.observe('[data-message-id] div[class~="-top-3"] span.inline-flex > button[aria-label="Reply"]', reply => {
             const row = reply.closest<HTMLElement>("[data-message-id]")!;
             if (!contentOf(row)) return undefined;
             const wrapper = reply.parentElement!.cloneNode(true) as HTMLElement; wrapper.dataset.vackleQuick = "";

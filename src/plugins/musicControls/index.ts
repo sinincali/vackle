@@ -76,7 +76,7 @@ export default {
         const seekRow = element("div", "vackle-music-seek"); seekRow.append(elapsed, bar, total);
         player.append(top, seekRow);
         document.body.append(player);
-        await resources.style(css);
+        await resources.style(".bg-ui-rail .w-72 .simplebar-content::after{content:'';display:block;height:var(--vackle-player,0px)}" + css);
 
         let state: MediaState | null = null, at = 0, lastGood = 0, covers = "", haveKey = "", stopped = false, busy = false, timer = 0, playingIcon: boolean | undefined, holdUntil = 0, wanted = false;
         const shown = (): number => !state ? 0 : Math.min(state.duration, state.position + (state.playing ? (performance.now() - at) / 1000 : 0));
@@ -136,18 +136,28 @@ export default {
 
         type Look = { radius: string; border: string; width: string };
         let box: HTMLElement | undefined, target: HTMLElement | undefined, look: Look | undefined, profile: Look | undefined;
-        const square = (on: boolean): void => { if (target) { target.style.borderTopLeftRadius = target.style.borderTopRightRadius = on ? "0" : ""; target.style.borderTopColor = on ? "transparent" : ""; } };
+        const square = (on: boolean): void => {
+            for (const [name, value] of [["border-top-left-radius", "0"], ["border-top-right-radius", "0"], ["border-top-color", "transparent"], ["box-shadow", "none"]] as const) {
+                if (on) target?.style.setProperty(name, value, "important"); else target?.style.removeProperty(name);
+            }
+        };
         const unjoin = (): void => { square(false); box = target = look = profile = undefined; };
         let frame = 0, watched: Element | null | undefined;
         const soonPlace = (): void => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; place(); }); };
         const sizes = new ResizeObserver(soonPlace), children = new MutationObserver(soonPlace);
+        const root = document.documentElement;
+        const reserve = (): void => {
+            const list = document.querySelector(".bg-ui-rail .w-72 .simplebar-content-wrapper")?.getBoundingClientRect(), own = player.getBoundingClientRect();
+            const covered = list && own.height && player.style.visibility !== "hidden" ? Math.max(0, list.bottom - own.top) : 0;
+            root.style.setProperty("--vackle-player", `${covered}px`);
+        };
         const place = (): void => {
             if (!box?.isConnected) {
                 unjoin();
                 const cog = [...document.querySelectorAll('button[aria-label="Settings"]')].find(entry => entry.parentElement?.parentElement?.querySelector('button:is([aria-label="Mute"],[aria-label="Unmute"])'));
                 let found = cog as HTMLElement | null | undefined;
                 for (let depth = 0; found && depth < 8 && !(found.offsetWidth >= 200 && parseFloat(getComputedStyle(found).borderTopLeftRadius) > 0); depth++) found = found.parentElement;
-                if (!found || found.offsetWidth < 200 || !(parseFloat(getComputedStyle(found).borderTopLeftRadius) > 0)) { player.style.visibility = "hidden"; return; }
+                if (!found || found.offsetWidth < 200 || !(parseFloat(getComputedStyle(found).borderTopLeftRadius) > 0)) { player.style.visibility = "hidden"; reserve(); return; }
                 const style = getComputedStyle(found);
                 box = target = found; look = profile = { radius: style.borderTopLeftRadius, border: style.borderTopColor, width: style.borderTopWidth };
             }
@@ -163,22 +173,25 @@ export default {
                 else { const style = getComputedStyle(wanted); look = { radius: style.borderTopLeftRadius, border: style.borderTopColor, width: style.borderTopWidth }; }
             }
             const rect = target!.getBoundingClientRect();
-            if (!(rect.width >= 200) || !look) { player.style.visibility = "hidden"; return; }
+            if (!(rect.width >= 200) || !look) { player.style.visibility = "hidden"; reserve(); return; }
             const host = target!.parentElement, inline = target === box && !!host && getComputedStyle(host).position !== "static";
             player.toggleAttribute("data-floating", !inline);
             player.toggleAttribute("data-voice", target !== box);
             if (inline) { if (player.parentElement !== host || player.nextElementSibling !== target) host!.insertBefore(player, target!); }
             else if (player.parentElement !== document.body) document.body.append(player);
             const fill = getComputedStyle(target!).backgroundColor, filled = fill !== "rgba(0, 0, 0, 0)" && fill !== "transparent";
+            const page = getComputedStyle(document.body), behind = page.backgroundColor === "rgba(0, 0, 0, 0)" ? "#17171d" : page.backgroundColor;
+            const tint = filled ? fill : "#17171d", gradient = page.backgroundImage.includes("gradient") ? `,${page.backgroundImage}` : "";
             Object.assign(player.style, {
                 visibility: "visible", left: inline ? "" : `${rect.left}px`, width: inline ? "" : `${rect.width}px`, bottom: inline ? "" : `${window.innerHeight - rect.top - 1}px`,
-                background: filled ? fill : "#17171d", borderColor: look.border, borderWidth: `${look.width} ${look.width} 0`, borderRadius: `${look.radius} ${look.radius} 0 0`
+                backgroundColor: behind, backgroundImage: `linear-gradient(${tint},${tint})${gradient}`, backgroundAttachment: "fixed", borderColor: look.border, borderWidth: `${look.width} ${look.width} 0`, borderRadius: `${look.radius} ${look.radius} 0 0`
             });
             square(!player.hidden);
+            reserve();
         };
         const ticker = window.setInterval(() => { if (!document.hidden) { draw(); place(); } }, 500);
         resources.listen(window, "resize", place);
-        resources.add(() => { stopped = true; clearTimeout(timer); clearInterval(ticker); sizes.disconnect(); children.disconnect(); cancelAnimationFrame(frame); player.remove(); unjoin(); });
+        resources.add(() => { stopped = true; clearTimeout(timer); clearInterval(ticker); sizes.disconnect(); children.disconnect(); cancelAnimationFrame(frame); player.remove(); unjoin(); root.style.removeProperty("--vackle-player"); });
         place();
         void poll();
     }

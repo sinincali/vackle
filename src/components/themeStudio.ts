@@ -21,7 +21,7 @@ import { button, element, settingRow, syncToggle, toggle } from "./primitives";
 
 const colorKeys = ["background", "backgroundEnd", "surface", "composer", "menu", "accent", "text", "muted", "link", "mention", "success", "danger"] as const;
 const flagKeys = ["floatingPanels", "floatingHeader", "floatingComposer", "hideScrollbars"] as const;
-const ranges = { radius: [0, 24, 12], menuOpacity: [50, 100, 90], menuBlur: [0, 40, 24] } as const;
+const ranges = { radius: [0, 24, 12], menuOpacity: [50, 100, 100], menuBlur: [0, 40, 24] } as const;
 type ColorKey = typeof colorKeys[number];
 type FlagKey = typeof flagKeys[number];
 type RangeKey = keyof typeof ranges;
@@ -49,16 +49,32 @@ export function studioCss(theme: StudioTheme): string {
         "layer-rail": bg, "layer-frame": bg, "layer-shell": mix(surface, 60, bg), "layer-content": surface,
         "layer-raised": mix(surface, 92, text), "layer-nested": mix(surface, 88, text), "layer-bar": mix(surface, 90, text), "layer-chip": mix(surface, 84, text),
         "layer-bar-elevated": mix(surface, 80, text), "layer-modal-footer": mix(surface, 70, bg), "layer-modal-choice-hover": mix(surface, 88, text),
-        "layer-tooltip-elevated": theme.menu, "chrome-border": mix(text, 10, "transparent"),
+        "tooltip-border": mix(text, 8, "transparent"), "tooltip-border-strong": mix(text, 10, "transparent"), "chrome-border": mix(text, 10, "transparent"),
         "text-primary": text, "text-secondary": muted, "text-muted": mix(muted, 82, surface), "text-faint": mix(muted, 58, surface),
         "text-placeholder": mix(muted, 58, surface), "text-subtle": mix(muted, 75, surface), "text-accent": accent, "accent-hover": mix(accent, 82, text),
         "text-link": theme.link, "text-mention": theme.mention, success: theme.success, "text-success": theme.success, "text-danger": theme.danger
     };
+    const families: [string, string[]][] = [
+        [bg, ["layer-rail-raised"]],
+        [mix(bg, 88, text), ["layer-rail-elevated", "rail-hover"]],
+        [mix(surface, 60, bg), ["layer-sidebar", "status-ring", "skeleton"]],
+        [surface, ["layer-sidebar-raised", "sidebar-selected", "layer-content-raised", "layer-settings", "layer-modal"]],
+        [mix(surface, 92, text), ["layer-sidebar-elevated", "group-slot", "layer-content-elevated", "layer-control", "layer-settings-raised", "layer-modal-raised", "settings-nav-selected", "settings-nav-hover", "control-focus-content", "composer-strip", "composer-attachments", "stats", "voice-tile", "quick-message", "announcement", "save-bar", "profile-unset"]],
+        [mix(surface, 87, text), ["layer-control-raised", "layer-settings-elevated", "layer-modal-elevated", "control-focus-raised", "embed-hover", "suggestion", "scrollbar"]],
+        [mix(surface, 80, text), ["layer-control-elevated", "control-focus-nested", "control-focus", "switch-track", "scrollbar-hover"]],
+        [theme.composer, ["layer-composer"]],
+        [mix(theme.composer, 93, text), ["layer-composer-raised"]],
+        [mix(theme.composer, 86, text), ["layer-composer-elevated"]],
+        [theme.menu, ["layer-popover", "menu-submenu", "layer-tooltip", "layer-tooltip-raised", "layer-tooltip-elevated", "tooltip-panel"]],
+        [mix(theme.menu, 93, text), ["layer-popover-raised", "tooltip-chip", "tooltip-floating"]],
+        [mix(theme.menu, 86, text), ["layer-popover-elevated", "tooltip-high"]]
+    ];
+    for (const [value, names] of families) for (const name of names) variables[name] = value;
     const item = '[class*="SidebarItem_item__"]';
     const rules = [
-        `:root{${Object.entries(variables).map(([name, value]) => `--ui-${name}:${value}!important`).join(";")};--color-indigo-300:${mix(accent, 70, text)}!important;--color-indigo-400:${mix(accent, 85, text)}!important;--color-indigo-500:${accent}!important}`,
+        `:root{${Object.entries(variables).map(([name, value]) => `--ui-${name}:${value}!important`).join(";")};--vackle-menu:${theme.menu};--color-indigo-300:${mix(accent, 70, text)}!important;--color-indigo-400:${mix(accent, 85, text)}!important;--color-indigo-500:${accent}!important}`,
         `html,body{background:linear-gradient(180deg,${backgroundEnd},${bg}) fixed!important}`,
-        `.h-screen.w-screen.bg-ui-frame,.relative.flex.shrink-0.h-full.bg-ui-rail,.bg-ui-rail.w-\\[78px\\],.fixed.top-0.z-9999.bg-ui-rail{background:transparent!important}`,
+        `[data-theme-workspace],.relative.flex.shrink-0.h-full.bg-ui-rail,.bg-ui-rail.w-\\[78px\\],.fixed.top-0.z-9999.bg-ui-rail{background:transparent!important}`,
         `a[class*="V2Button_root__"],button[class*="V2Button_root__"]{--v2-button-brand-bg:${accent}!important;--v2-button-primary-bg:${accent}!important;--v2-button-radius:${radius}px!important}`,
         `[class*="V2Switch_root__"]{--v2-switch-track-on:${theme.success}!important}[class*="V2Slider_root__"]{--v2-slider-fill:${accent}!important}`,
         `.bg-ui-accent{background-color:${accent}!important}.rounded-lg,.rounded-xl,.rounded-2xl,.group.relative.min-w-0.rounded-r-lg{border-radius:${radius}px!important}`,
@@ -76,7 +92,7 @@ export function studioCss(theme: StudioTheme): string {
     if (theme.floatingHeader) rules.push(
         `${chat}>.shrink-0.h-13:first-child{position:relative;z-index:10;background:transparent!important;border-bottom-color:transparent!important}`,
         `${chat}>.shrink-0.h-13:first-child::before{content:"";position:absolute;inset:0 8px 4px;z-index:-1;border-radius:${radius}px;background:${mix(surface, 75, "transparent")};backdrop-filter:blur(24px);box-shadow:0 10px 30px #0004;pointer-events:none}`,
-        `${chat}>.relative.z-10.shrink-0.h-13{position:absolute;top:0;left:0;right:0}${chat}>.flex-1.min-h-0.relative .pt-4.pb-4.pr-4{padding-top:68px}`);
+        `${chat}>.relative.shrink-0.h-13{position:absolute;top:0;left:0;right:0}${chat}>.flex-1.min-h-0.relative .pt-4.pb-4.pr-4{padding-top:68px}`);
     if (theme.floatingComposer) rules.push(
         `${chat}>.shrink-0.px-2.pb-2,${chat}>.relative.flex.flex-col.flex-1>.shrink-0.px-2.pb-2{position:absolute;bottom:0;left:0;right:0;z-index:5}`,
         `${chat}>.flex-1.min-h-0.relative .pt-4.pb-4.pr-4{padding-bottom:104px}.relative.z-10.flex.min-h-16.rounded-2xl[style*="background-color"]{box-shadow:0 10px 30px #0006!important}`);
