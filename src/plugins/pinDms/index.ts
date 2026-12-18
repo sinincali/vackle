@@ -22,8 +22,17 @@ import { openPopupMenu, type PopupMenuItem } from "../../components/popupMenu";
 import { fiberProps } from "../../components/reactFiber";
 
 interface Category { id: string; name: string; collapsed: boolean; dms: string[]; }
+interface Virtualizer {
+    options: { count: number; scrollMargin: number; getItemKey(index: number): string; onChange?(instance: Virtualizer, sync: boolean): void };
+    getVirtualItems(): object[];
+    getTotalSize(): number;
+}
+interface Hook { memoizedState: unknown; next: Hook | null; }
+interface Fiber { memoizedProps?: { conversations?: unknown }; memoizedState: Hook | null; return: Fiber | null; }
+
 const key = "vackle-pinned-dms", dmsKey = "vackle-dms-collapsed", direct = "direct-messages";
 const item = 'div[role="button"][aria-label^="Open conversation with"]';
+const rowHeight = 48, gap = 2, headerHeight = 32;
 const ids = (value: unknown): string[] => Array.isArray(value) ? value.filter((id): id is string => typeof id === "string" && /^\d+$/.test(id)) : [];
 export function parseCategories(text: string | null): Category[] {
     try {
@@ -45,12 +54,15 @@ function conversationOf(element: Element): string | undefined {
 
 export default {
     id: "pin-dms", name: "Pin DMs", description: "Pin DMs into your own categories at the top of your DM list. Right-click a DM to pin it, and right-click a category to rename, move or delete it.",
-    version: "1.1.0", author: "Xrm0s and contributors", tags: ["Friends", "Organisation"], enabledByDefault: false,
+    version: "1.2.0", author: "Xrm0s and contributors", tags: ["Friends", "Organisation"], enabledByDefault: false,
     async start({ resources, api }) {
         let categories = parseCategories(read(key));
         let directCollapsed = read(dmsKey) === "true";
-        const rows = new Map<HTMLElement, string>();
         const headers = new Map<string, HTMLElement>();
+        const patched = new WeakSet<Virtualizer>();
+        let virtualizer: Virtualizer | undefined;
+        let list: HTMLElement | undefined;
+        let active = true;
         let closeMenu: (() => void) | undefined;
         const save = (): void => { write(key, JSON.stringify(categories)); write(dmsKey, String(directCollapsed)); layout(); };
         const rename = (id: string): void => {
@@ -116,38 +128,67 @@ export default {
             node.setAttribute("aria-expanded", String(!collapsed));
             return node;
         };
-        function layout(): void {
-            const list = [...rows.keys()].find(row => row.isConnected)?.parentElement?.parentElement;
-            const placed = new Map<string, { order: number; collapsed: boolean }>();
-            const wanted = new Set<HTMLElement>();
-            let order = -10000;
-            if (list && categories.length) {
+        function arrange(): { items: object[]; height: number } | null {
+            const wanted = new Set<string>();
+            const items: object[] = [];
+            let top = 0;
+            if (active && virtualizer && categories.length) {
+                const { count, scrollMargin } = virtualizer.options;
+                const indexes = new Map<string, number>();
+                for (let i = 0; i < count; i++) indexes.set(virtualizer.options.getItemKey(i), i);
+                const addHeader = (id: string, name: string, collapsed: boolean): void => {
+                    const node = header(id, name, collapsed);
+                    node.style.top = `${top}px`;
+                    if (list && node.parentElement !== list) list.append(node);
+                    wanted.add(id); top += headerHeight;
+                };
+                const addRow = (id: string, index: number): void => {
+                    const start = top + scrollMargin;
+                    items.push({ index, key: id, start, size: rowHeight, end: start + rowHeight, lane: 0 });
+                    top += rowHeight + gap;
+                };
+                const pinned = new Set<string>();
                 for (const category of categories) {
-                    const node = header(category.id, category.name, category.collapsed); node.style.order = String(order++); wanted.add(node);
-                    for (const dm of category.dms) placed.set(dm, { order: order++, collapsed: category.collapsed });
+                    addHeader(category.id, category.name, category.collapsed);
+                    for (const dm of category.dms) {
+                        const index = indexes.get(dm);
+                        if (index === undefined) continue;
+                        pinned.add(dm);
+                        if (!category.collapsed) addRow(dm, index);
+                    }
                 }
-                const node = header(direct, "Direct Messages", directCollapsed); node.style.order = String(order++); wanted.add(node);
-                for (const node of [...wanted].reverse()) if (node.parentElement !== list) list.prepend(node);
+                addHeader(direct, "Direct Messages", directCollapsed);
+                if (!directCollapsed) for (const [id, index] of indexes) if (!pinned.has(id)) addRow(id, index);
             }
-            for (const [id, node] of headers) if (!wanted.has(node)) { node.remove(); headers.delete(id); }
-            for (const [row, id] of rows) {
-                const slot = row.parentElement; const spot = placed.get(id);
-                if (!slot) continue;
-                slot.style.order = spot ? String(spot.order) : "";
-                slot.style.display = (spot ? spot.collapsed : Boolean(list) && categories.length > 0 && directCollapsed) ? "none" : "";
+            for (const [id, node] of headers) if (!wanted.has(id)) { node.remove(); headers.delete(id); }
+            return wanted.size ? { items, height: top } : null;
+        }
+        const rerender = (): void => { virtualizer?.options.onChange?.(virtualizer, false); };
+        function layout(): void { arrange(); rerender(); }
+        function connect(row: HTMLElement): void {
+            const fiberKey = Object.keys(row).find(name => name.startsWith("__reactFiber"));
+            let fiber = fiberKey ? (row as unknown as Record<string, Fiber | null>)[fiberKey] : null;
+            while (fiber && !Array.isArray(fiber.memoizedProps?.conversations)) fiber = fiber.return;
+            let hook = fiber?.memoizedState;
+            while (hook && typeof (hook.memoizedState as Partial<Virtualizer> | null)?.getVirtualItems !== "function") hook = hook.next;
+            const container = row.parentElement?.parentElement;
+            if (!hook || !container) return;
+            const found = hook.memoizedState as Virtualizer;
+            if (found === virtualizer && container === list) return;
+            virtualizer = found; list = container;
+            if (!patched.has(found)) {
+                patched.add(found);
+                api.patch(found, "getVirtualItems", original => () => (found === virtualizer ? arrange()?.items : undefined) ?? original());
+                api.patch(found, "getTotalSize", original => () => (found === virtualizer ? arrange()?.height : undefined) ?? original());
             }
+            layout();
         }
         const pin = (dm: string, to: string): void => {
             for (const category of categories) category.dms = category.dms.filter(entry => entry !== dm);
             categories.find(entry => entry.id === to)?.dms.push(dm); save();
         };
         const owner = (dm: string): Category | undefined => categories.find(category => category.dms.includes(dm));
-        api.observe(item, row => {
-            const id = conversationOf(row);
-            if (!id) return;
-            rows.set(row, id); layout();
-            return () => { rows.delete(row); if (row.parentElement) { row.parentElement.style.order = ""; row.parentElement.style.display = ""; } layout(); };
-        });
+        api.observe(item, connect);
         for (const pinned of [false, true]) api.contextMenu({
             id: pinned ? "move-dm" : "pin-dm", label: pinned ? "Move to Category" : "Pin DM", icon: "bookmark", after: "Mark as read", selector: item,
             matches: target => { const id = conversationOf(target); return Boolean(id) && Boolean(owner(id!)) === pinned; },
@@ -165,10 +206,12 @@ export default {
             run: target => { const id = conversationOf(target); if (id) { for (const category of categories) category.dms = category.dms.filter(entry => entry !== id); save(); } }
         });
         resources.add(() => {
+            active = false;
             closeMenu?.();
             for (const node of headers.values()) node.remove();
-            for (const row of rows.keys()) if (row.parentElement) { row.parentElement.style.order = ""; row.parentElement.style.display = ""; }
+            headers.clear();
+            setTimeout(rerender);
         });
-        await resources.style(".vackle-dm-category{display:flex;align-items:center;gap:4px;padding:12px 12px 4px 16px;color:rgb(255 255 255 / .45);font-size:12px;font-weight:600;letter-spacing:.02em;cursor:pointer;user-select:none;outline:none}.vackle-dm-category:is(:hover,:focus-visible){color:rgb(255 255 255 / .8)}.vackle-dm-category-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vackle-dm-category-chevron{flex-shrink:0;transform:rotate(90deg);transition:transform .15s}.vackle-dm-category[aria-expanded=false] .vackle-dm-category-chevron{transform:none}.vackle-dm-category-input{flex:1;min-width:0;padding:2px 6px;border:1px solid rgb(255 255 255 / .15);border-radius:6px;background:rgb(0 0 0 / .3);color:#fff;font:inherit;outline:none}");
+        await resources.style(".vackle-dm-category{position:absolute;left:0;width:100%;height:32px;box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:12px 12px 4px 16px;color:rgb(255 255 255 / .45);font-size:12px;font-weight:600;letter-spacing:.02em;cursor:pointer;user-select:none;outline:none}.vackle-dm-category:is(:hover,:focus-visible){color:rgb(255 255 255 / .8)}.vackle-dm-category-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vackle-dm-category-chevron{flex-shrink:0;transform:rotate(90deg);transition:transform .15s}.vackle-dm-category[aria-expanded=false] .vackle-dm-category-chevron{transform:none}.vackle-dm-category-input{flex:1;min-width:0;padding:2px 6px;border:1px solid rgb(255 255 255 / .15);border-radius:6px;background:rgb(0 0 0 / .3);color:#fff;font:inherit;outline:none}");
     }
 } satisfies Plugin;
